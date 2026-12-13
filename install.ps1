@@ -164,6 +164,11 @@ try {
 # ---------------------------------------------------------------- 7. Inicio automatico
 Titulo 'Arranque automatico al iniciar sesion'
 $glazeExe = Find-Exe 'glazewm.exe'
+# Find-Exe puede devolver el CLI (...\GlazeWM\cli\glazewm.exe); el programa real esta una carpeta arriba
+if ($glazeExe -and (Split-Path $glazeExe -Parent) -match '[\\/]cli$') {
+    $real = Join-Path (Split-Path (Split-Path $glazeExe -Parent) -Parent) 'glazewm.exe'
+    if (Test-Path $real) { $glazeExe = $real }
+}
 if (-not $glazeExe) { throw 'No encuentro glazewm.exe despues de instalar.' }
 $inicio = [Environment]::GetFolderPath('Startup')
 $ws = New-Object -ComObject WScript.Shell
