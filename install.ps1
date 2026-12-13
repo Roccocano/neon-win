@@ -135,6 +135,7 @@ Copiar "$origen\zebar\settings.json"     "$glzr\zebar\settings.json"
 Copiar "$origen\scripts\perfil.ps1"      "$glzr\neon\perfil.ps1"
 Copiar "$origen\scripts\barra-tareas.ps1" "$glzr\neon\barra-tareas.ps1"
 Copiar "$origen\scripts\terminal.ps1"     "$glzr\neon\terminal.ps1"
+Copiar "$origen\scripts\zebar.ps1"        "$glzr\neon\zebar.ps1"
 Copiar "$origen\flow\Synthwave.xaml"     "$env:APPDATA\FlowLauncher\Themes\Synthwave.xaml"
 
 # Flow Launcher: tema Synthwave + fuente

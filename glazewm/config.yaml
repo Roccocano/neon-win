@@ -4,7 +4,7 @@
 general:
   # Al arrancar: las dos barras (Zebar)
   startup_commands:
-    - 'shell-exec "%ProgramFiles%\glzr.io\Zebar\zebar.exe"'
+    - 'shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File %USERPROFILE%\.glzr\neon\zebar.ps1'
     - 'shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File %USERPROFILE%\.glzr\neon\barra-tareas.ps1'
   shutdown_commands:
     - 'shell-exec taskkill /IM zebar.exe /F'
