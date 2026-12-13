@@ -3,11 +3,16 @@
 #   GlazeWM (i3) - Zebar (barras arriba y abajo) - Flow Launcher (rofi) - Alacritty
 #
 # Uso desde CMD:
-#   powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Roccocano/neon-win/main/install.ps1 | iex"
+#   powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((irm https://raw.githubusercontent.com/Roccocano/neon-win/main/install.ps1) -join [char]10)"
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # descargas mucho mas rapidas
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+# Registro para depurar: %LOCALAPPDATA%\neon-win\install.log
+$logDir = Join-Path $env:LOCALAPPDATA 'neon-win'
+New-Item -ItemType Directory $logDir -Force | Out-Null
+try { Start-Transcript -Path (Join-Path $logDir 'install.log') -Force | Out-Null } catch {}
 
 $Repo   = 'Roccocano/neon-win'
 $Rama   = 'main'
@@ -24,7 +29,7 @@ if (-not $esAdmin) {
     if ($PSCommandPath) {
         Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
     } else {
-        Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm $RawUrl | iex`""
+        Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"iex ((irm $RawUrl) -join [char]10)`""
     }
     return
 }
@@ -81,6 +86,7 @@ function Find-Exe($nombre) {
 
 Titulo 'Instalando programas'
 # Se cierran si ya estaban abiertos (para poder actualizar)
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match 'barra-tareas' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 'glazewm', 'zebar', 'Flow.Launcher' | ForEach-Object { Stop-Process -Name $_ -Force -ErrorAction SilentlyContinue }
 
 if (-not (Find-Exe 'glazewm.exe')) { Ok 'GlazeWM (gestor de ventanas tipo i3)'; Install-Msi (Get-UltimoAsset 'glzr-io/glazewm' '^standalone-glazewm-.*x64\.msi$') } else { Ok 'GlazeWM ya instalado' }
@@ -128,6 +134,7 @@ if (Test-Path "$glzr\zebar\synthwave") { Remove-Item "$glzr\zebar\synthwave" -Re
 Copiar "$origen\zebar\synthwave"         "$glzr\zebar\synthwave"
 Copiar "$origen\zebar\settings.json"     "$glzr\zebar\settings.json"
 Copiar "$origen\scripts\perfil.ps1"      "$glzr\neon\perfil.ps1"
+Copiar "$origen\scripts\barra-tareas.ps1" "$glzr\neon\barra-tareas.ps1"
 Copiar "$origen\alacritty\alacritty.toml" "$env:APPDATA\alacritty\alacritty.toml"
 Copiar "$origen\flow\Synthwave.xaml"     "$env:APPDATA\FlowLauncher\Themes\Synthwave.xaml"
 
@@ -151,7 +158,7 @@ try {
     $v[8] = 3   # 3 = ocultar automaticamente - 2 = normal
     Set-ItemProperty $sr -Name Settings -Value $v
     Stop-Process -Name explorer -Force
-    Ok 'Listo (pasa el mouse por el borde inferior si la necesitas)'
+    Ok 'Listo: autoocultar + GlazeWM la mantiene oculta del todo'
 } catch { Ok 'No se pudo; ocultala a mano: Configuracion > Barra de tareas > Ocultar automaticamente' }
 
 # ---------------------------------------------------------------- 7. Inicio automatico

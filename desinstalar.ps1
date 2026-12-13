@@ -1,7 +1,10 @@
 # neon-win - deshace los cambios (los programas se quedan; quitalos en "Aplicaciones" si quieres)
 # Uso desde CMD:
-#   powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Roccocano/neon-win/main/desinstalar.ps1 | iex"
+#   powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((irm https://raw.githubusercontent.com/Roccocano/neon-win/main/desinstalar.ps1) -join [char]10)"
 'glazewm', 'zebar' | ForEach-Object { Stop-Process -Name $_ -Force -ErrorAction SilentlyContinue }
+
+& "$HOME\.glzr\neon\barra-tareas.ps1" -Mostrar 2>$null
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match 'barra-tareas' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 # Quitar arranque automatico
 Remove-Item "$([Environment]::GetFolderPath('Startup'))\neon-win (GlazeWM).lnk" -ErrorAction SilentlyContinue

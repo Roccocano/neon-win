@@ -3,8 +3,12 @@
 
 general:
   # Al arrancar: las dos barras (Zebar)
-  startup_commands: ['shell-exec zebar']
-  shutdown_commands: ['shell-exec taskkill /IM zebar.exe /F']
+  startup_commands:
+    - 'shell-exec zebar'
+    - 'shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File %USERPROFILE%\.glzr\neon\barra-tareas.ps1'
+  shutdown_commands:
+    - 'shell-exec taskkill /IM zebar.exe /F'
+    - 'shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File %USERPROFILE%\.glzr\neon\barra-tareas.ps1 -Mostrar'
   config_reload_commands: []
   focus_follows_cursor: false
   toggle_workspace_on_refocus: false

@@ -15,7 +15,7 @@ El escritorio **Synthwave neón** de Arch (i3 + polybar + rofi + alacritty) llev
 Abre **CMD** y pega:
 
 ```cmd
-powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Roccocano/neon-win/main/install.ps1 | iex"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((irm https://raw.githubusercontent.com/Roccocano/neon-win/main/install.ps1) -join [char]10)"
 ```
 
 O descarga [`install.cmd`](install.cmd) y dale doble clic.
@@ -65,7 +65,7 @@ Después de editar: `Super + Shift + R`.
 ## Desinstalar
 
 ```cmd
-powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Roccocano/neon-win/main/desinstalar.ps1 | iex"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((irm https://raw.githubusercontent.com/Roccocano/neon-win/main/desinstalar.ps1) -join [char]10)"
 ```
 
 Restaura las configuraciones anteriores y la barra de tareas. Los programas quedan instalados; se quitan desde *Configuración › Aplicaciones*.
