@@ -52,6 +52,23 @@
       leerTemp();
       setInterval(leerTemp, 10000);
 
+      // GPU NVIDIA cada 5 s
+      let gpu = null;
+      async function leerGpu() {
+        try {
+          const r = await zebar.shellExec('nvidia-smi', [
+            '--query-gpu=utilization.gpu,temperature.gpu', '--format=csv,noheader,nounits',
+          ]);
+          const [uso, temp] = String(r?.stdout ?? '').trim().split('\n')[0].split(',').map((x) => parseInt(x, 10));
+          gpu = Number.isFinite(uso) && Number.isFinite(temp) ? { uso, temp } : null;
+        } catch (e) {
+          gpu = null;
+        }
+        pintar();
+      }
+      leerGpu();
+      setInterval(leerGpu, 5000);
+
       function pintar() {
         const o = p.outputMap;
         pintarEscritorios($('escritorios'), o.glazewm, true);
@@ -95,6 +112,12 @@
           const u = Math.round(o.cpu.usage);
           const cls = u > 85 ? 'malo' : u > 60 ? 'regular' : '';
           partes.push(`<span class="${cls}">CPU ${u}%</span>`);
+        }
+
+        // GPU NVIDIA: uso y temperatura (nvidia-smi); si no hay GPU NVIDIA, no se muestra
+        if (gpu) {
+          const cls = gpu.temp >= 85 ? 'malo' : gpu.temp >= 75 ? 'regular' : 'bueno';
+          partes.push(`<span class="${cls}">GPU ${gpu.uso}% ${gpu.temp}°C</span>`);
         }
 
         // Temperatura (zona termica de Windows; si el equipo no la expone, no se muestra)
