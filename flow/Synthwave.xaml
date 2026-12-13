@@ -1,0 +1,73 @@
+<!-- Synthwave neón para Flow Launcher — imita el rofi de Arch.
+     Basado en el tema Darker de Flow Launcher (MIT). -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=mscorlib">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/Themes/Base.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    <Thickness x:Key="ResultMargin">0 0 0 8</Thickness>
+
+    <Style x:Key="ItemGlyph" BasedOn="{StaticResource BaseGlyphStyle}" TargetType="{x:Type TextBlock}">
+        <Setter Property="Foreground" Value="#05d9e8" />
+    </Style>
+
+    <!-- Caja de búsqueda: texto claro, cursor rosa -->
+    <Style x:Key="QueryBoxStyle" BasedOn="{StaticResource BaseQueryBoxStyle}" TargetType="{x:Type TextBox}">
+        <Setter Property="Foreground" Value="#f5e6ff" />
+        <Setter Property="CaretBrush" Value="#ff2a6d" />
+        <Setter Property="SelectionBrush" Value="#3d2a80" />
+    </Style>
+    <Style x:Key="QuerySuggestionBoxStyle" BasedOn="{StaticResource BaseQuerySuggestionBoxStyle}" TargetType="{x:Type TextBox}">
+        <Setter Property="Foreground" Value="#8b7fb8" />
+    </Style>
+
+    <!-- Ventana: fondo morado translúcido, borde rosa 2px, esquinas 11px -->
+    <Style x:Key="WindowBorderStyle" BasedOn="{StaticResource BaseWindowBorderStyle}" TargetType="{x:Type Border}">
+        <Setter Property="Background" Value="#E61A0B3D" />
+        <Setter Property="BorderBrush" Value="#ff2a6d" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="CornerRadius" Value="11" />
+    </Style>
+    <Style x:Key="WindowStyle" BasedOn="{StaticResource BaseWindowStyle}" TargetType="{x:Type Window}" />
+    <Style x:Key="PendingLineStyle" BasedOn="{StaticResource BasePendingLineStyle}" TargetType="{x:Type Line}">
+        <Setter Property="Stroke" Value="#05d9e8" />
+    </Style>
+
+    <!-- Resultados -->
+    <Style x:Key="ItemTitleStyle" BasedOn="{StaticResource BaseItemTitleStyle}" TargetType="{x:Type TextBlock}">
+        <Setter Property="Foreground" Value="#f5e6ff" />
+    </Style>
+    <Style x:Key="ItemSubTitleStyle" BasedOn="{StaticResource BaseItemSubTitleStyle}" TargetType="{x:Type TextBlock}">
+        <Setter Property="Foreground" Value="#8b7fb8" />
+    </Style>
+    <!-- Seleccionado: fondo rosa, texto oscuro (como rofi) -->
+    <Style x:Key="ItemTitleSelectedStyle" BasedOn="{StaticResource BaseItemTitleSelectedStyle}" TargetType="{x:Type TextBlock}">
+        <Setter Property="Foreground" Value="#14062e" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+    <Style x:Key="ItemSubTitleSelectedStyle" BasedOn="{StaticResource BaseItemSubTitleSelectedStyle}" TargetType="{x:Type TextBlock}">
+        <Setter Property="Foreground" Value="#2d1b69" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+    <SolidColorBrush x:Key="ItemSelectedBackgroundColor">#ff2a6d</SolidColorBrush>
+    <Style x:Key="ItemImageSelectedStyle" BasedOn="{StaticResource BaseItemImageSelectedStyle}" TargetType="{x:Type Image}">
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style x:Key="ThumbStyle" BasedOn="{StaticResource BaseThumbStyle}" TargetType="{x:Type Thumb}" />
+    <Style x:Key="ScrollBarStyle" BasedOn="{StaticResource BaseScrollBarStyle}" TargetType="{x:Type ScrollBar}" />
+    <Style x:Key="HorizontalScrollBarStyle" BasedOn="{StaticResource BaseHorizontalScrollBarStyle}" TargetType="{x:Type ScrollBar}" />
+    <Style x:Key="HorizontalThumbStyle" BasedOn="{StaticResource BaseHorizontalThumbStyle}" TargetType="{x:Type Thumb}" />
+
+    <!-- Línea cian bajo la búsqueda (como el inputbar de rofi) -->
+    <Style x:Key="SeparatorStyle" BasedOn="{StaticResource BaseSeparatorStyle}" TargetType="{x:Type Rectangle}">
+        <Setter Property="Fill" Value="#05d9e8" />
+        <Setter Property="Height" Value="2" />
+        <Setter Property="Margin" Value="8 0 8 8" />
+    </Style>
+    <Style x:Key="PreviewBorderStyle" BasedOn="{StaticResource BasePreviewBorderStyle}" TargetType="{x:Type Border}">
+        <Setter Property="BorderBrush" Value="#3d2a80" />
+    </Style>
+</ResourceDictionary>

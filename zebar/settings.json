@@ -1,0 +1,7 @@
+{
+  "$schema": "https://github.com/glzr-io/zebar/raw/v3.0.0/resources/settings-schema.json",
+  "startupConfigs": [
+    { "pack": "synthwave", "widget": "superior", "preset": "default" },
+    { "pack": "synthwave", "widget": "inferior", "preset": "default" }
+  ]
+}

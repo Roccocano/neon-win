@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="inferior">
+    <!-- Barra inferior = i3bar: escritorios + modo | i3status (wifi | disco | carga) -->
+    <div class="bar">
+      <div class="left">
+        <div class="left" id="escritorios"></div>
+        <div class="modo" id="modo" style="display:none"></div>
+      </div>
+      <div></div>
+      <div class="estado" id="estado"></div>
+    </div>
+
+    <script type="module">
+      import { zebar, pintarEscritorios, tam, esc } from './comun.js';
+
+      const $ = (id) => document.getElementById(id);
+
+      // Texto que muestra la barra en cada modo (igual que el "mode" de i3)
+      const TEXTO_MODO = {
+        sistema: 'Sistema: [a]pagar | [r]einiciar | [c]errar sesión | [b]loquear | [s]uspender',
+        redimensionar: 'Redimensionar: flechas o j/k/ñ · Esc para salir',
+      };
+
+      const p = zebar.createProviderGroup({
+        glazewm: { type: 'glazewm' },
+        cpu: { type: 'cpu', refreshInterval: 5000 },
+        disk: { type: 'disk', refreshInterval: 30000 },
+        network: { type: 'network', refreshInterval: 5000 },
+      });
+
+      function pintar() {
+        const o = p.outputMap;
+        pintarEscritorios($('escritorios'), o.glazewm, true);
+
+        // Modo activo (clic para salir)
+        const modo = o.glazewm?.bindingModes?.[0];
+        const elModo = $('modo');
+        if (modo) {
+          elModo.style.display = 'flex';
+          elModo.textContent = TEXTO_MODO[modo.name] ?? modo.name;
+          elModo.onclick = () => o.glazewm.runCommand(`wm-disable-binding-mode --name ${modo.name}`);
+        } else if (o.glazewm?.isPaused) {
+          elModo.style.display = 'flex';
+          elModo.textContent = 'PAUSA (Super+Shift+P)';
+          elModo.onclick = () => o.glazewm.runCommand('wm-toggle-pause');
+        } else {
+          elModo.style.display = 'none';
+        }
+
+        const partes = [];
+
+        // W: (calidad at SSID) IP
+        const n = o.network;
+        const gw = n?.defaultGateway;
+        if (gw?.ssid) {
+          const ip = String(n.defaultInterface?.ipv4Addresses?.[0] ?? '').split('/')[0];
+          const q = gw.signalStrength != null ? `${Math.round(gw.signalStrength)}%` : '?';
+          partes.push(`<span class="bueno">W: (${q} at ${esc(gw.ssid)}) ${esc(ip)}</span>`);
+        } else if (n?.defaultInterface?.type === 'ethernet') {
+          partes.push('<span class="bueno">E: conectado</span>');
+        } else {
+          partes.push('<span class="malo">W: down</span>');
+        }
+
+        // Disco libre en C:
+        const c = o.disk?.disks?.find((d) => /^C:/i.test(d.mountPoint)) ?? o.disk?.disks?.[0];
+        if (c) partes.push(`<span>${tam(c.availableSpace)}</span>`);
+
+        // "load" → uso de CPU
+        if (o.cpu) {
+          const u = Math.round(o.cpu.usage);
+          const cls = u > 85 ? 'malo' : u > 60 ? 'regular' : '';
+          partes.push(`<span class="${cls}">${u}%</span>`);
+        }
+
+        $('estado').innerHTML = partes.join('');
+      }
+
+      pintar();
+      p.onOutput(pintar);
+    </script>
+  </body>
+</html>

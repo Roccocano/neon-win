@@ -1,0 +1,116 @@
+# neon-win — misma terminal que en Arch (Synthwave neón)
+[terminal]
+shell = { program = "powershell", args = ["-NoLogo"] }
+
+[window]
+padding = { x = 12, y = 12 } # Espacio elegante en los bordes internos
+opacity = 0.80              # Transparencia (0.0 transparente a 1.0 opaco)
+# (blur no existe en Windows)
+dynamic_title = true        # El título muestra el comando/carpeta actual
+title = "Terminal"
+
+[scrolling]
+history = 20000             # Más historial para subir con Shift+RePág
+multiplier = 4
+
+[cursor]
+style = { shape = "Beam", blinking = "On" }   # Cursor de línea que parpadea
+blink_interval = 600
+unfocused_hollow = true
+
+[selection]
+save_to_clipboard = true    # Lo que seleccionas con el mouse se copia solo
+
+[mouse]
+hide_when_typing = true
+
+[bell]
+animation = "EaseOutExpo"   # En vez de pitido, un destello magenta
+duration = 120
+color = "#ff2a6d"
+
+# --- Paleta Synthwave neón (combina con i3/polybar) ---
+[font]
+normal      = { family = "CaskaydiaMono Nerd Font", style = "Regular" }
+bold        = { family = "CaskaydiaMono Nerd Font", style = "Bold" }
+italic      = { family = "CaskaydiaMono Nerd Font", style = "Italic" }
+bold_italic = { family = "CaskaydiaMono Nerd Font", style = "Bold Italic" }
+size = 11
+offset = { x = 0, y = 2 }   # Un poco más de aire entre líneas
+
+[colors.primary]
+background = "#14062e"
+foreground = "#f5e6ff"
+
+[colors.cursor]
+text = "#14062e"
+cursor = "#ff2a6d"
+
+[colors.selection]
+text = "#f5e6ff"
+background = "#3d2a80"
+
+[colors.search]
+matches        = { foreground = "#14062e", background = "#fede5d" }
+focused_match  = { foreground = "#14062e", background = "#ff2a6d" }
+
+[colors.hints]
+start = { foreground = "#14062e", background = "#05d9e8" }
+end   = { foreground = "#14062e", background = "#72f1b8" }
+
+[colors.footer_bar]
+foreground = "#14062e"
+background = "#05d9e8"
+
+[colors.normal]
+black   = "#1a0b3d"
+red     = "#ff2a6d"
+green   = "#72f1b8"
+yellow  = "#fede5d"
+blue    = "#6e8bff"
+magenta = "#ff7edb"
+cyan    = "#05d9e8"
+white   = "#e6d9f5"
+
+[colors.bright]
+black   = "#6b5a9e"
+red     = "#ff5c8a"
+green   = "#9cffd0"
+yellow  = "#fff27a"
+blue    = "#94a8ff"
+magenta = "#ffa3e6"
+cyan    = "#5ff1ff"
+white   = "#ffffff"
+
+
+[[keyboard.bindings]]
+key = "Return"
+mods = "Shift"
+chars = "\u001B\r"
+
+# --- Atajos ---
+# Ctrl+Shift+N  nueva ventana en la misma carpeta
+[[keyboard.bindings]]
+key = "N"
+mods = "Control|Shift"
+action = "CreateNewWindow"
+
+# Ctrl+Shift+F  buscar en el historial (Enter siguiente, Esc salir)
+[[keyboard.bindings]]
+key = "F"
+mods = "Control|Shift"
+action = "SearchForward"
+
+# Ctrl+0  tamaño de letra normal (Ctrl + / Ctrl - para agrandar/achicar)
+[[keyboard.bindings]]
+key = "Key0"
+mods = "Control"
+action = "ResetFontSize"
+
+# Ctrl+Shift+O  enlaces: marca las direcciones en pantalla para abrirlas con una tecla
+[[hints.enabled]]
+regex = "(https?://|file:|mailto:)[^\u0000-\u001F\u007F-\u009F<>\"\\s{-}\\^⟨⟩`]+"
+command = { program = "cmd", args = ["/c", "start", ""] }
+post_processing = true
+mouse = { enabled = true, mods = "Control" }
+binding = { key = "O", mods = "Control|Shift" }

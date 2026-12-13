@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- Barra superior = polybar: escritorios | hora | sistema + bandeja -->
+    <div class="bar">
+      <div class="left" id="escritorios"></div>
+      <div class="center" id="fecha"></div>
+      <div class="right">
+        <span id="bateria"></span>
+        <span id="cpu"></span>
+        <span id="ram"></span>
+        <span id="disco"></span>
+        <span id="red"></span>
+        <span class="vol" id="vol">
+          <span class="vol-btn" id="vol-menos">−</span>
+          <span id="vol-txt"></span>
+          <span class="vol-btn" id="vol-mas">+</span>
+        </span>
+        <span class="tray" id="tray"></span>
+      </div>
+    </div>
+
+    <script type="module">
+      import { zebar, pintarEscritorios, tam, dos, esc } from './comun.js';
+
+      const $ = (id) => document.getElementById(id);
+
+      // Reloj: 14:05:09 + fecha en magenta (como polybar)
+      function reloj() {
+        const d = new Date();
+        $('fecha').innerHTML =
+          `${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())} ` +
+          `<span class="p-magenta">${dos(d.getDate())}-${dos(d.getMonth() + 1)}-${d.getFullYear()}</span>`;
+      }
+      reloj();
+      setInterval(reloj, 1000);
+
+      const p = zebar.createProviderGroup({
+        glazewm: { type: 'glazewm' },
+        cpu: { type: 'cpu', refreshInterval: 2000 },
+        memory: { type: 'memory', refreshInterval: 2000 },
+        battery: { type: 'battery', refreshInterval: 10000 },
+        disk: { type: 'disk', refreshInterval: 30000 },
+        network: { type: 'network', refreshInterval: 1000 },
+        audio: { type: 'audio' },
+        systray: { type: 'systray' },
+      });
+
+      // Barrita de volumen ─────|──── con color según nivel
+      function barraVol(v) {
+        const n = 10, pos = Math.min(n - 1, Math.round((v / 100) * (n - 1)));
+        const colores = ['p-green', 'p-green', 'p-cyan', 'p-yellow', 'p-pink'];
+        let s = '';
+        for (let i = 0; i < n; i++) {
+          if (i === pos) s += '<span>|</span>';
+          else if (i < pos) s += `<span class="${colores[Math.min(4, Math.floor((i / n) * 5))]}">─</span>`;
+          else s += '<span style="color:var(--bg-alt)">─</span>';
+        }
+        return `<span class="vol-barra">${s}</span>`;
+      }
+
+      function cambiarVol(delta) {
+        const a = p.outputMap.audio;
+        const dev = a?.defaultPlaybackDevice;
+        if (!dev) return;
+        const nuevo = Math.max(0, Math.min(100, Math.round(dev.volume) + delta));
+        a.setVolume(nuevo);
+      }
+      $('vol-menos').addEventListener('click', () => cambiarVol(-5));
+      $('vol-mas').addEventListener('click', () => cambiarVol(+5));
+      $('vol').addEventListener('wheel', (e) => cambiarVol(e.deltaY < 0 ? +5 : -5));
+
+      function pintar() {
+        const o = p.outputMap;
+
+        pintarEscritorios($('escritorios'), o.glazewm, false);
+
+        // Batería: CHG / FULL / LOW / BAT
+        const b = o.battery;
+        if (b) {
+          const pct = Math.round(b.chargePercent);
+          let pref = 'BAT', cls = 'p-green';
+          if (b.isCharging) pref = 'CHG';
+          else if (b.state === 'full' || pct >= 99) pref = 'FULL';
+          else if (pct <= 15) { pref = 'LOW'; cls = 'p-alert'; }
+          $('bateria').innerHTML = `<span class="${cls}">${pref}</span> ${pct}%`;
+        } else $('bateria').innerHTML = '';
+
+        if (o.cpu) $('cpu').innerHTML = `<span class="p-cyan">CPU</span> ${Math.round(o.cpu.usage)}%`;
+        if (o.memory) $('ram').innerHTML = `<span class="p-pink">RAM</span> ${Math.round(o.memory.usage)}%`;
+
+        // Espacio libre en C:
+        const c = o.disk?.disks?.find((d) => /^C:/i.test(d.mountPoint)) ?? o.disk?.disks?.[0];
+        if (c) $('disco').innerHTML = `<span class="p-magenta">DISK</span> ${tam(c.availableSpace, 0)}`;
+
+        // Red: SSID ↓bajada ↑subida
+        const n = o.network;
+        if (n) {
+          const ssid = n.defaultGateway?.ssid ?? (n.defaultInterface?.type === 'ethernet' ? 'Ethernet' : null);
+          if (ssid || n.defaultInterface) {
+            $('red').innerHTML =
+              `<span class="p-cyan">NET</span> ${esc(ssid ?? '')} ` +
+              `↓${tam(n.traffic?.received)}/s ↑${tam(n.traffic?.transmitted)}/s`;
+          } else {
+            $('red').innerHTML = '<span class="p-alert">Desconectado</span>';
+          }
+        }
+
+        // Volumen
+        const dev = o.audio?.defaultPlaybackDevice;
+        if (dev) {
+          const v = Math.round(dev.volume);
+          $('vol-txt').innerHTML = `<span class="p-yellow">VOL</span> ${v}% ${barraVol(v)}`;
+        }
+
+        // Bandeja de iconos (clic = abrir la app)
+        const t = o.systray;
+        if (t) {
+          $('tray').innerHTML = t.icons
+            .map((i) => `<img src="${i.iconUrl}" title="${esc(i.tooltip)}" data-id="${esc(i.id)}" />`)
+            .join('');
+          $('tray').querySelectorAll('img').forEach((img) => {
+            const icon = t.icons.find((i) => i.id === img.dataset.id);
+            img.addEventListener('click', () => t.onLeftClick?.(icon.id));
+            img.addEventListener('contextmenu', (e) => { e.preventDefault(); t.onRightClick?.(icon.id); });
+          });
+        }
+      }
+
+      pintar();
+      p.onOutput(pintar);
+    </script>
+  </body>
+</html>

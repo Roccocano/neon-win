@@ -1,0 +1,97 @@
+/* Paleta Synthwave neón — la misma de polybar / i3 / rofi / alacritty */
+:root {
+  --bg: rgba(26, 11, 61, 0.8);   /* #1a0b3d con alfa cc */
+  --bg-alt: #2d1b69;
+  --bg-solid: #0d0221;
+  --fg: #f5e6ff;
+  --muted: #8b7fb8;
+  --sep: #3d2a80;
+  --pink: #ff2a6d;
+  --cyan: #05d9e8;
+  --alert: #fffb00;
+  --green: #72f1b8;
+  --yellow: #fede5d;
+  --orange: #ff8b39;
+  --magenta: #ff7edb;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: transparent;
+  color: var(--fg);
+  font-family: 'CaskaydiaMono Nerd Font', 'CaskaydiaMono NF', 'Cascadia Mono', monospace;
+  font-size: 13px;
+  overflow: hidden;
+  user-select: none;
+}
+
+.bar {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  background: var(--bg);
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.left   { display: flex; align-items: center; height: 100%; }
+.center { display: flex; align-items: center; justify-content: center; }
+.right  { display: flex; align-items: center; justify-content: flex-end; gap: 14px; height: 100%; }
+
+/* ---- Barra superior (polybar) ---- */
+.ws {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 9px;
+  cursor: pointer;
+  color: var(--fg);
+  border-bottom: 2px solid transparent;
+}
+.ws.activo { background: var(--bg-alt); border-bottom-color: var(--cyan); }
+.ws:hover  { background: var(--bg-alt); }
+
+.p-cyan    { color: var(--cyan); }
+.p-pink    { color: var(--pink); }
+.p-green   { color: var(--green); }
+.p-yellow  { color: var(--yellow); }
+.p-orange  { color: var(--orange); }
+.p-magenta { color: var(--magenta); }
+.p-alert   { color: var(--alert); }
+
+.vol { display: flex; align-items: center; gap: 4px; cursor: ns-resize; }
+.vol-btn { color: var(--cyan); padding: 0 4px; cursor: pointer; }
+.vol-btn:hover { color: var(--pink); }
+.vol-barra { letter-spacing: -1px; }
+
+.tray { display: flex; align-items: center; gap: 8px; }
+.tray img { width: 16px; height: 16px; cursor: pointer; }
+
+/* ---- Barra inferior (i3bar + i3status) ---- */
+.inferior { font-size: 11px; }
+.inferior .bar { grid-template-columns: auto 1fr auto; }
+.inferior .ws {
+  border: none;
+  padding: 0 8px;
+  background: var(--bg);
+  color: var(--muted);
+}
+.inferior .ws.activo  { background: var(--pink); color: var(--bg-solid); }
+.inferior .ws.visible { background: var(--bg-alt); color: var(--fg); }
+.modo {
+  margin-left: 6px;
+  padding: 0 8px;
+  background: var(--alert);
+  color: var(--bg-solid);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.estado { display: flex; gap: 0; }
+.estado span + span::before { content: ' | '; color: var(--sep); }
+.bueno    { color: var(--green); }
+.regular  { color: var(--yellow); }
+.malo     { color: var(--pink); }

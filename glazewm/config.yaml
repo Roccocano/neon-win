@@ -1,0 +1,220 @@
+# neon-win — GlazeWM con los atajos de i3 (Super = tecla Windows)
+# Paleta Synthwave neón: rosa #ff2a6d · cian #05d9e8 · morado #1a0b3d
+
+general:
+  # Al arrancar: las dos barras (Zebar)
+  startup_commands: ['shell-exec zebar']
+  shutdown_commands: ['shell-exec taskkill /IM zebar.exe /F']
+  config_reload_commands: []
+  focus_follows_cursor: false
+  toggle_workspace_on_refocus: false
+  cursor_jump:
+    enabled: true
+    trigger: 'monitor_focus'
+  hide_method: 'cloak'
+  show_all_in_taskbar: false
+
+gaps:
+  scale_with_dpi: true
+  # gaps inner 10 / outer 0 (como i3) + espacio para las barras de arriba y abajo
+  inner_gap: '10px'
+  outer_gap:
+    top: '30px'
+    right: '0px'
+    bottom: '24px'
+    left: '0px'
+
+window_effects:
+  # Borde fino rosa en la ventana activa (client.focused #ff2a6d)
+  focused_window:
+    border:
+      enabled: true
+      color: '#ff2a6d'
+    hide_title_bar:
+      enabled: false
+    corner_style:
+      enabled: true
+      style: 'square'
+    transparency:
+      enabled: false
+      opacity: '95%'
+  # Ventanas sin foco: morado oscuro (client.unfocused #1a0b3d)
+  other_windows:
+    border:
+      enabled: true
+      color: '#1a0b3d'
+    hide_title_bar:
+      enabled: false
+    corner_style:
+      enabled: true
+      style: 'square'
+    transparency:
+      enabled: false
+      opacity: '0%'
+
+window_behavior:
+  initial_state: 'tiling'
+  state_defaults:
+    floating:
+      centered: true
+      shown_on_top: false
+    fullscreen:
+      maximized: false
+      shown_on_top: false
+
+# Mismos 6 escritorios que en i3
+workspaces:
+  - name: '1'
+    display_name: 'Term'
+  - name: '2'
+    display_name: 'Web'
+  - name: '3'
+    display_name: 'Code'
+  - name: '4'
+    display_name: 'Files'
+  - name: '5'
+    display_name: 'Media'
+  - name: '6'
+    display_name: 'Config'
+
+window_rules:
+  - commands: ['ignore']
+    match:
+      # Las barras y el lanzador no se acomodan en mosaico
+      - window_process: { equals: 'zebar' }
+      - window_process: { equals: 'Flow.Launcher' }
+      - window_title: { regex: '[Pp]icture.in.[Pp]icture' }
+        window_class: { regex: 'Chrome_WidgetWin_1|MozillaDialogClass' }
+      - window_process: { equals: 'PowerToys' }
+        window_class: { regex: 'HwndWrapper\[PowerToys\.PowerAccent.*?\]' }
+      - window_process: { equals: 'PowerToys' }
+        window_title: { regex: '.*? - Peek' }
+      - window_process: { equals: 'EXCEL' }
+        window_class: { not_regex: 'XLMAIN' }
+      - window_process: { equals: 'WINWORD' }
+        window_class: { not_regex: 'OpusApp' }
+      - window_process: { equals: 'POWERPNT' }
+        window_class: { not_regex: 'PPTFrameClass' }
+
+binding_modes:
+  # Menú de apagado (Super+Shift+W o Super+Esc). La barra muestra las opciones.
+  - name: 'sistema'
+    keybindings:
+      - commands: ['wm-disable-binding-mode --name sistema', 'shell-exec shutdown /s /t 0']
+        bindings: ['a']
+      - commands: ['wm-disable-binding-mode --name sistema', 'shell-exec shutdown /r /t 0']
+        bindings: ['r']
+      - commands: ['wm-disable-binding-mode --name sistema', 'shell-exec shutdown /l']
+        bindings: ['c']
+      - commands: ['wm-disable-binding-mode --name sistema', 'shell-exec rundll32.exe user32.dll,LockWorkStation']
+        bindings: ['b']
+      - commands: ['wm-disable-binding-mode --name sistema', 'shell-exec rundll32.exe powrprof.dll,SetSuspendState 0,1,0']
+        bindings: ['s']
+      - commands: ['wm-disable-binding-mode --name sistema']
+        bindings: ['escape', 'enter']
+
+  # Redimensionar con flechas o j/k/ñ (Super+R)
+  - name: 'redimensionar'
+    keybindings:
+      - commands: ['resize --width -2%']
+        bindings: ['j', 'left']
+      - commands: ['resize --width +2%']
+        bindings: ['oem_tilde', 'right']
+      - commands: ['resize --height +2%']
+        bindings: ['up']
+      - commands: ['resize --height -2%']
+        bindings: ['k', 'down']
+      - commands: ['wm-disable-binding-mode --name redimensionar']
+        bindings: ['escape', 'enter']
+
+keybindings:
+  # --- Enfoque (j ← · k ↓ · ↑ · ñ →). Win+L es del sistema (bloquear): arriba = flecha ---
+  - commands: ['focus --direction left']
+    bindings: ['lwin+j', 'lwin+left']
+  - commands: ['focus --direction down']
+    bindings: ['lwin+k', 'lwin+down']
+  - commands: ['focus --direction up']
+    bindings: ['lwin+up']
+  - commands: ['focus --direction right']
+    bindings: ['lwin+oem_tilde', 'lwin+right']
+
+  # --- Mover ventanas ---
+  - commands: ['move --direction left']
+    bindings: ['lwin+shift+j', 'lwin+shift+left']
+  - commands: ['move --direction down']
+    bindings: ['lwin+shift+k', 'lwin+shift+down']
+  - commands: ['move --direction up']
+    bindings: ['lwin+shift+up']
+  - commands: ['move --direction right']
+    bindings: ['lwin+shift+oem_tilde', 'lwin+shift+right']
+
+  # --- Escritorios 1-6 ---
+  - commands: ['focus --workspace 1']
+    bindings: ['lwin+1']
+  - commands: ['focus --workspace 2']
+    bindings: ['lwin+2']
+  - commands: ['focus --workspace 3']
+    bindings: ['lwin+3']
+  - commands: ['focus --workspace 4']
+    bindings: ['lwin+4']
+  - commands: ['focus --workspace 5']
+    bindings: ['lwin+5']
+  - commands: ['focus --workspace 6']
+    bindings: ['lwin+6']
+
+  - commands: ['move --workspace 1']
+    bindings: ['lwin+shift+1']
+  - commands: ['move --workspace 2']
+    bindings: ['lwin+shift+2']
+  - commands: ['move --workspace 3']
+    bindings: ['lwin+shift+3']
+  - commands: ['move --workspace 4']
+    bindings: ['lwin+shift+4']
+  - commands: ['move --workspace 5']
+    bindings: ['lwin+shift+5']
+  - commands: ['move --workspace 6']
+    bindings: ['lwin+shift+6']
+
+  # --- Atajos esenciales ---
+  # Terminal
+  - commands: ['shell-exec %ProgramFiles%\Alacritty\alacritty.exe']
+    bindings: ['lwin+enter']
+  # Lanzador (como rofi -show drun)
+  - commands: ['shell-exec %LOCALAPPDATA%\FlowLauncher\Flow.Launcher.exe']
+    bindings: ['lwin+d']
+  # Cerrar ventana
+  - commands: ['close']
+    bindings: ['lwin+shift+q']
+  # Flotante
+  - commands: ['toggle-floating --centered']
+    bindings: ['lwin+shift+space']
+  # Pantalla completa
+  - commands: ['toggle-fullscreen']
+    bindings: ['lwin+f']
+  # Recargar config (como restart de i3)
+  - commands: ['wm-reload-config']
+    bindings: ['lwin+shift+r']
+  # Salir del gestor de ventanas
+  - commands: ['wm-exit']
+    bindings: ['lwin+shift+e']
+  # Menú de apagado
+  - commands: ['wm-enable-binding-mode --name sistema']
+    bindings: ['lwin+shift+w', 'lwin+escape']
+  # Bloquear
+  - commands: ['shell-exec rundll32.exe user32.dll,LockWorkStation']
+    bindings: ['lwin+shift+x']
+  # Perfil de energía equilibrado <-> rendimiento
+  - commands: ['shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File %USERPROFILE%\.glzr\neon\perfil.ps1']
+    bindings: ['lwin+p']
+  # Captura de región (Impr Pant sola = nativa de Windows)
+  - commands: ['shell-exec explorer.exe ms-screenclip:']
+    bindings: ['shift+print_screen']
+  # Modo redimensionar
+  - commands: ['wm-enable-binding-mode --name redimensionar']
+    bindings: ['lwin+r']
+  # Pausar/reanudar todos los atajos (útil al jugar)
+  - commands: ['wm-toggle-pause']
+    bindings: ['lwin+shift+p']
+  # Cambiar dirección del mosaico
+  - commands: ['toggle-tiling-direction']
+    bindings: ['lwin+v']
