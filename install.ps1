@@ -144,7 +144,7 @@ New-Item -ItemType Directory (Split-Path $flowCfg) -Force | Out-Null
 $cfg = if (Test-Path $flowCfg) { Get-Content $flowCfg -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
 $valores = @{
     Theme = 'Synthwave'; QueryBoxFont = 'CaskaydiaMono Nerd Font'; ResultFont = 'CaskaydiaMono Nerd Font'
-    ResultSubFont = 'CaskaydiaMono Nerd Font'; QueryBoxFontSize = 18; ResultItemFontSize = 14; MaxResultsToShow = 8
+    ResultSubFont = 'CaskaydiaMono Nerd Font'; Hotkey = 'Alt + F2'; QueryBoxFontSize = 18; ResultItemFontSize = 14; MaxResultsToShow = 8
 }
 foreach ($k in $valores.Keys) { $cfg | Add-Member -NotePropertyName $k -NotePropertyValue $valores[$k] -Force }
 [IO.File]::WriteAllText($flowCfg, ($cfg | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding $false))
