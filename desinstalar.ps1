@@ -9,8 +9,12 @@ Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $
 # Quitar arranque automatico
 Remove-Item "$([Environment]::GetFolderPath('Startup'))\neon-win (GlazeWM).lnk" -ErrorAction SilentlyContinue
 
+# Restaurar la terminal
+$t = Join-Path $HOME '.glzr\neon\terminal.ps1'
+if (Test-Path $t) { & $t -Restaurar }
+
 # Restaurar configuraciones respaldadas
-$archivos = "$HOME\.glzr\glazewm\config.yaml", "$HOME\.glzr\zebar\settings.json", "$env:APPDATA\alacritty\alacritty.toml"
+$archivos = "$HOME\.glzr\glazewm\config.yaml", "$HOME\.glzr\zebar\settings.json"
 foreach ($f in $archivos) {
     if (Test-Path "$f.neon-respaldo") { Move-Item "$f.neon-respaldo" $f -Force } else { Remove-Item $f -ErrorAction SilentlyContinue }
 }

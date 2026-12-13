@@ -8,7 +8,7 @@ El escritorio **Synthwave neón** de Arch (i3 + polybar + rofi + alacritty) llev
 | polybar      | **Zebar** (arriba)| escritorios · hora · batería, CPU, RAM, disco, red, volumen, bandeja |
 | i3bar        | **Zebar** (abajo) | escritorios · modo · wifi, disco, carga       |
 | rofi         | **Flow Launcher** | lanzador de apps con `Super+D`                |
-| alacritty    | **Alacritty**     | la misma terminal con la misma paleta         |
+| alacritty    | **Windows Terminal + PowerShell 7** | la misma paleta, fuente y estilo |
 
 ## Instalar
 
@@ -28,7 +28,7 @@ Pide permisos de administrador una sola vez, instala los programas desde sus pá
 
 | Tecla                         | Acción                                  |
 |-------------------------------|-----------------------------------------|
-| `Super + Enter`               | terminal (Alacritty)                    |
+| `Super + Enter`               | terminal (PowerShell)                    |
 | `Super + D`                   | lanzador de apps                        |
 | `Super + J / K / Ñ`, flechas  | mover el foco ← ↓ →  (↑ = flecha)       |
 | `Super + Shift + J / K / Ñ`, flechas | mover la ventana                 |
@@ -57,7 +57,7 @@ Barra superior: rueda del mouse sobre el volumen = ±5 %, botones `−` / `+`, c
 |-------------------------------------------------|-----------------------|
 | `%USERPROFILE%\.glzr\glazewm\config.yaml`       | atajos, gaps, colores de borde |
 | `%USERPROFILE%\.glzr\zebar\synthwave\`          | las dos barras (HTML/CSS) |
-| `%APPDATA%\alacritty\alacritty.toml`            | terminal              |
+| `settings.json` de Windows Terminal             | terminal (se respalda como `.neon-respaldo`) |
 | `%APPDATA%\FlowLauncher\Themes\Synthwave.xaml`  | lanzador              |
 
 Después de editar: `Super + Shift + R`.
@@ -72,4 +72,4 @@ Restaura las configuraciones anteriores y la barra de tareas. Los programas qued
 
 ## Créditos
 
-[GlazeWM](https://github.com/glzr-io/glazewm) y [Zebar](https://github.com/glzr-io/zebar) (glzr-io) · [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) (tema basado en *Darker*, MIT) · [Alacritty](https://github.com/alacritty/alacritty) · [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts).
+[GlazeWM](https://github.com/glzr-io/glazewm) y [Zebar](https://github.com/glzr-io/zebar) (glzr-io) · [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) (tema basado en *Darker*, MIT) · [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts).

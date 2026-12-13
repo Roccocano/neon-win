@@ -1,6 +1,6 @@
 # neon-win - instalador
 # Lleva el escritorio Synthwave de Arch (i3 + polybar + rofi + alacritty) a Windows:
-#   GlazeWM (i3) - Zebar (barras arriba y abajo) - Flow Launcher (rofi) - Alacritty
+#   GlazeWM (i3) - Zebar (barras arriba y abajo) - Flow Launcher (rofi) - Windows Terminal con PowerShell 7 (alacritty)
 #
 # Uso desde CMD:
 #   powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((irm https://raw.githubusercontent.com/Roccocano/neon-win/main/install.ps1) -join [char]10)"
@@ -91,7 +91,6 @@ Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $
 
 if (-not (Find-Exe 'glazewm.exe')) { Ok 'GlazeWM (gestor de ventanas tipo i3)'; Install-Msi (Get-UltimoAsset 'glzr-io/glazewm' '^standalone-glazewm-.*x64\.msi$') } else { Ok 'GlazeWM ya instalado' }
 if (-not (Find-Exe 'zebar.exe'))   { Ok 'Zebar (barras)';                       Install-Msi (Get-UltimoAsset 'glzr-io/zebar' 'x64\.msi$') }                          else { Ok 'Zebar ya instalado' }
-if (-not (Test-Path "$env:ProgramFiles\Alacritty\alacritty.exe")) { Ok 'Alacritty (terminal)'; Install-Msi (Get-UltimoAsset 'alacritty/alacritty' '\.msi$') } else { Ok 'Alacritty ya instalado' }
 if (-not (Test-Path "$env:LOCALAPPDATA\FlowLauncher\Flow.Launcher.exe")) {
     Ok 'Flow Launcher (lanzador tipo rofi)'
     $setup = Get-UltimoAsset 'Flow-Launcher/Flow.Launcher' 'Setup\.exe$'
@@ -135,7 +134,7 @@ Copiar "$origen\zebar\synthwave"         "$glzr\zebar\synthwave"
 Copiar "$origen\zebar\settings.json"     "$glzr\zebar\settings.json"
 Copiar "$origen\scripts\perfil.ps1"      "$glzr\neon\perfil.ps1"
 Copiar "$origen\scripts\barra-tareas.ps1" "$glzr\neon\barra-tareas.ps1"
-Copiar "$origen\alacritty\alacritty.toml" "$env:APPDATA\alacritty\alacritty.toml"
+Copiar "$origen\scripts\terminal.ps1"     "$glzr\neon\terminal.ps1"
 Copiar "$origen\flow\Synthwave.xaml"     "$env:APPDATA\FlowLauncher\Themes\Synthwave.xaml"
 
 # Flow Launcher: tema Synthwave + fuente
@@ -149,6 +148,10 @@ $valores = @{
 foreach ($k in $valores.Keys) { $cfg | Add-Member -NotePropertyName $k -NotePropertyValue $valores[$k] -Force }
 [IO.File]::WriteAllText($flowCfg, ($cfg | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding $false))
 Ok 'Flow Launcher con tema Synthwave'
+
+# Terminal: mismo estilo que alacritty en Arch, aplicado a Windows Terminal + PowerShell 7
+Titulo 'Terminal (PowerShell) con estilo Synthwave'
+& "$origen\scripts\terminal.ps1"
 
 # ---------------------------------------------------------------- 6. Barra de tareas de Windows
 Titulo 'Ocultando la barra de tareas de Windows (las barras neon la reemplazan)'
@@ -187,7 +190,7 @@ Start-Process explorer.exe -ArgumentList "`"$env:LOCALAPPDATA\FlowLauncher\Flow.
 Write-Host @'
 
   Listo. Atajos principales:
-    Super+Enter        terminal (Alacritty)
+    Super+Enter        terminal (PowerShell)
     Super+D            lanzador de apps
     Super+1..6         escritorios        Super+Shift+1..6  mover ventana
     Super+J/K/flechas  mover el foco      Super+Shift+Q     cerrar ventana

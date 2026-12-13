@@ -181,7 +181,7 @@ keybindings:
 
   # --- Atajos esenciales ---
   # Terminal
-  - commands: ['shell-exec %ProgramFiles%\Alacritty\alacritty.exe']
+  - commands: ['shell-exec wt.exe']
     bindings: ['lwin+enter']
   # Lanzador (como rofi -show drun)
   - commands: ['shell-exec %LOCALAPPDATA%\FlowLauncher\Flow.Launcher.exe']
