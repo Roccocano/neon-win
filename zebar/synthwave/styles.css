@@ -102,3 +102,5 @@ html, body {
 @media (max-width: 1500px) { .net-vel { display: none; } .ws .nom { display: none; } }
 @media (max-width: 1300px) { #disco { display: none; } .tray img { width: 14px; height: 14px; } }
 @media (max-width: 1100px) { #ram, #bateria { display: none; } }
+
+#fecha .p-magenta { margin-left: 0.7em; }
