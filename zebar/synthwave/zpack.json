@@ -41,7 +41,7 @@
       "transparent": true,
       "includeFiles": ["*.html", "*.css", "*.js"],
       "caching": { "defaultDuration": 604800, "rules": [] },
-      "privileges": { "shellCommands": [] },
+      "privileges": { "shellCommands": [ { "program": "powershell", "argsRegex": ".*" } ] },
       "presets": [
         {
           "name": "default",

@@ -33,6 +33,25 @@
         network: { type: 'network', refreshInterval: 5000 },
       });
 
+      // Temperatura: se consulta cada 10 s con PowerShell (zona termica ACPI, en Kelvin)
+      let tempC = null;
+      const CMD_TEMP =
+        '$t = Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation -ErrorAction SilentlyContinue | ' +
+        'ForEach-Object { $_.Temperature } | Sort-Object -Descending | Select-Object -First 1; ' +
+        'if ($t) { [math]::Round($t - 273.15) }';
+      async function leerTemp() {
+        try {
+          const r = await zebar.shellExec('powershell', ['-NoProfile', '-NonInteractive', '-Command', CMD_TEMP]);
+          const v = parseInt(String(r?.stdout ?? '').trim(), 10);
+          tempC = Number.isFinite(v) && v > 0 && v < 120 ? v : null;
+        } catch (e) {
+          tempC = null;
+        }
+        pintar();
+      }
+      leerTemp();
+      setInterval(leerTemp, 10000);
+
       function pintar() {
         const o = p.outputMap;
         pintarEscritorios($('escritorios'), o.glazewm, true);
@@ -71,11 +90,17 @@
         const c = o.disk?.disks?.find((d) => /^C:/i.test(d.mountPoint)) ?? o.disk?.disks?.[0];
         if (c) partes.push(`<span>${tam(c.availableSpace)}</span>`);
 
-        // "load" → uso de CPU
+        // CPU: uso en %
         if (o.cpu) {
           const u = Math.round(o.cpu.usage);
           const cls = u > 85 ? 'malo' : u > 60 ? 'regular' : '';
-          partes.push(`<span class="${cls}">${u}%</span>`);
+          partes.push(`<span class="${cls}">CPU ${u}%</span>`);
+        }
+
+        // Temperatura (zona termica de Windows; si el equipo no la expone, no se muestra)
+        if (tempC != null) {
+          const cls = tempC >= 85 ? 'malo' : tempC >= 70 ? 'regular' : 'bueno';
+          partes.push(`<span class="${cls}">TEMP ${tempC}°C</span>`);
         }
 
         $('estado').innerHTML = partes.join('');
