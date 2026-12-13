@@ -15,12 +15,12 @@ El escritorio **Synthwave neón** de Arch (i3 + polybar + rofi + alacritty) llev
 Abre **CMD** y pega:
 
 ```cmd
-powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((irm https://raw.githubusercontent.com/Roccocano/neon-win/main/install.ps1) -join [char]10)"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$d = Join-Path $env:TEMP ('neon-win-' + [IO.Path]::GetRandomFileName()); New-Item -ItemType Directory $d | Out-Null; $f = Join-Path $d 'install.ps1'; Invoke-WebRequest https://raw.githubusercontent.com/Roccocano/neon-win/main/install.ps1 -OutFile $f -UseBasicParsing; & $f"
 ```
 
 O descarga [`install.cmd`](install.cmd) y dale doble clic.
 
-Pide permisos de administrador una sola vez, instala los programas desde sus páginas oficiales de GitHub, la fuente **CaskaydiaMono Nerd Font**, copia la configuración (respaldando la que hubiera como `*.neon-respaldo`), oculta la barra de tareas de Windows y deja todo arrancando al iniciar sesión.
+Pide permisos de administrador una sola vez, instala los programas desde sus páginas oficiales de GitHub (versiones fijas, y solo si su SHA256 coincide), la fuente **CaskaydiaMono Nerd Font**, copia la configuración (respaldando la que hubiera como `*.neon-respaldo`), oculta la barra de tareas de Windows y deja todo arrancando al iniciar sesión.
 
 > Tu usuario de Windows tiene que ser administrador (el de siempre en una PC personal).
 > Si falta **PowerShell 7** o **Windows Terminal**, el instalador los pone con `winget`. La temperatura de GPU solo aparece con tarjeta NVIDIA (usa `nvidia-smi`); sin ella, esa parte de la barra se oculta sola.
@@ -63,9 +63,16 @@ Barra superior: rueda del mouse sobre el volumen = ±5 %, botones `−` / `+`, c
 
 Después de editar: `Super + Shift + R`.
 
+## Seguridad
+
+- **GlazeWM 3.10.1**, **Zebar 3.3.1** y **Flow Launcher 2.1.4** se descargan en versiones fijas y no se ejecutan si su SHA256 no coincide con el de `install.ps1`. Para actualizar uno, cambia en `install.ps1` la URL y el hash juntos.
+- Las barras usan una copia local de la librería de Zebar (`zebar/synthwave/zebar-3.3.1.js`, licencia GPL-3.0), no la descargan de internet.
+- La barra inferior solo puede ejecutar el comando exacto de temperatura y `nvidia-smi` con sus argumentos fijos (`zpack.json`). Si cambias ese comando en `inferior.html`, cambia también su `argsRegex`.
+
 ## Si algo falla
 
 - El instalador guarda su registro en `%LOCALAPPDATA%\neon-win\install.log`.
+- "El SHA256 de ... no coincide": la descarga llegó alterada o incompleta. Vuelve a intentarlo; si se repite, no lo instales y revisa la página oficial del programa.
 - Las barras no salen: `Get-Process glazewm,zebar` debe mostrar los dos. Si falta `zebar`: `& "$HOME\.glzr\neon\zebar.ps1"`.
 - Aviso de atajo `Alt+Space` en Flow Launcher: otro programa (p. ej. la Paleta de comandos de PowerToys) lo usa; aquí Flow usa `Alt+F2`.
 - Superposición de NVIDIA (FPS/GPU) encima de la barra: apágala en la app de NVIDIA, Configuración, Superposición.

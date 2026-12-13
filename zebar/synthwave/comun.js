@@ -1,5 +1,6 @@
 // Utilidades compartidas por las dos barras
-import * as zebar from 'https://esm.sh/zebar@3';
+// Copia local fija de la libreria (antes se cargaba de https://esm.sh/zebar@3 sin version exacta)
+import * as zebar from './zebar-3.3.1.js';
 export { zebar };
 
 // Iconos Nerd Font de cada escritorio (igual que $ws1..$ws6 de i3)
@@ -11,6 +12,9 @@ const ICONOS = {
   '5': '\uf001', // media
   '6': '\uf013', // config
 };
+
+// Nombres de escritorio y de modo que se pasan a comandos de GlazeWM: solo letras, numeros, _ y -
+export const nombreSeguro = (s) => /^[\p{L}\p{N}_-]+$/u.test(String(s ?? ''));
 
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -31,7 +35,9 @@ export function pintarEscritorios(cont, glazewm, conClases) {
     })
     .join('');
   cont.querySelectorAll('.ws').forEach((el) =>
-    el.addEventListener('click', () => glazewm.runCommand(`focus --workspace ${el.dataset.ws}`)),
+    el.addEventListener('click', () => {
+      if (nombreSeguro(el.dataset.ws)) glazewm.runCommand(`focus --workspace ${el.dataset.ws}`);
+    }),
   );
 }
 

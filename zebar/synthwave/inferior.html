@@ -16,7 +16,7 @@
     </div>
 
     <script type="module">
-      import { zebar, pintarEscritorios, tam, esc } from './comun.js';
+      import { zebar, pintarEscritorios, tam, esc, nombreSeguro } from './comun.js';
 
       const $ = (id) => document.getElementById(id);
 
@@ -34,6 +34,8 @@
       });
 
       // Temperatura: se consulta cada 10 s con PowerShell (zona termica ACPI, en Kelvin)
+      // OJO: zpack.json solo deja ejecutar este comando EXACTO (argsRegex de "powershell").
+      // Si cambias CMD_TEMP o sus argumentos, actualiza ese argsRegex o la barra dejara de leer la temperatura.
       let tempC = null;
       const CMD_TEMP =
         '$t = Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation -ErrorAction SilentlyContinue | ' +
@@ -52,7 +54,7 @@
       leerTemp();
       setInterval(leerTemp, 10000);
 
-      // GPU NVIDIA cada 5 s
+      // GPU NVIDIA cada 5 s (zpack.json solo permite exactamente estos argumentos de nvidia-smi)
       let gpu = null;
       async function leerGpu() {
         try {
@@ -79,7 +81,9 @@
         if (modo) {
           elModo.style.display = 'flex';
           elModo.textContent = TEXTO_MODO[modo.name] ?? modo.name;
-          elModo.onclick = () => o.glazewm.runCommand(`wm-disable-binding-mode --name ${modo.name}`);
+          elModo.onclick = () => {
+            if (nombreSeguro(modo.name)) o.glazewm.runCommand(`wm-disable-binding-mode --name ${modo.name}`);
+          };
         } else if (o.glazewm?.isPaused) {
           elModo.style.display = 'flex';
           elModo.textContent = 'PAUSA (Super+Shift+P)';

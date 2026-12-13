@@ -121,7 +121,7 @@
         const t = o.systray;
         if (t) {
           $('tray').innerHTML = t.icons
-            .map((i) => `<img src="${i.iconUrl}" title="${esc(i.tooltip)}" data-id="${esc(i.id)}" />`)
+            .map((i) => `<img src="${esc(i.iconUrl)}" title="${esc(i.tooltip)}" data-id="${esc(i.id)}" />`)
             .join('');
           $('tray').querySelectorAll('img').forEach((img) => {
             const icon = t.icons.find((i) => i.id === img.dataset.id);

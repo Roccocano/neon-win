@@ -41,7 +41,12 @@
       "transparent": true,
       "includeFiles": ["*.html", "*.css", "*.js"],
       "caching": { "defaultDuration": 604800, "rules": [] },
-      "privileges": { "shellCommands": [ { "program": "powershell", "argsRegex": ".*" }, { "program": "nvidia-smi", "argsRegex": ".*" } ] },
+      "privileges": {
+        "shellCommands": [
+          { "program": "powershell", "argsRegex": "^-NoProfile -NonInteractive -Command \\$t = Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation -ErrorAction SilentlyContinue \\| ForEach-Object \\{ \\$_\\.Temperature \\} \\| Sort-Object -Descending \\| Select-Object -First 1; if \\(\\$t\\) \\{ \\[math\\]::Round\\(\\$t - 273\\.15\\) \\}$" },
+          { "program": "nvidia-smi", "argsRegex": "^--query-gpu=utilization\\.gpu,temperature\\.gpu --format=csv,noheader,nounits$" }
+        ]
+      },
       "presets": [
         {
           "name": "default",
