@@ -17,7 +17,8 @@ export const esc = (s) =>
 
 export function etiquetaEscritorio(w) {
   const icono = ICONOS[w.name] ? ICONOS[w.name] + '  ' : '';
-  return `${esc(w.name)}: ${icono}${esc(w.displayName ?? '')}`;
+  const nom = w.displayName ? `<span class="nom">${esc(w.displayName)}</span>` : '';
+  return `${esc(w.name)}: ${icono}${nom}`;
 }
 
 // Dibuja los botones de escritorios; clic = enfocar ese escritorio

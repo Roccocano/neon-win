@@ -104,7 +104,7 @@
           if (ssid || n.defaultInterface) {
             $('red').innerHTML =
               `<span class="p-cyan">NET</span> ${esc(ssid ?? '')} ` +
-              `↓${tam(n.traffic?.received)}/s ↑${tam(n.traffic?.transmitted)}/s`;
+              `<span class="net-vel">↓${tam(n.traffic?.received)}/s ↑${tam(n.traffic?.transmitted)}/s</span>`;
           } else {
             $('red').innerHTML = '<span class="p-alert">Desconectado</span>';
           }
