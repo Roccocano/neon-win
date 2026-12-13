@@ -152,6 +152,18 @@ Ok 'Flow Launcher con tema Synthwave'
 
 # Terminal: mismo estilo que alacritty en Arch, aplicado a Windows Terminal + PowerShell 7
 Titulo 'Terminal (PowerShell) con estilo Synthwave'
+# Si falta PowerShell 7 o Windows Terminal, se instalan con winget (Windows 10/11 recientes lo traen)
+$winget = Get-Command winget -ErrorAction SilentlyContinue
+if ($winget) {
+    if (-not (Get-Command pwsh -ErrorAction SilentlyContinue)) {
+        Ok 'Instalando PowerShell 7'
+        try { & winget install --id Microsoft.PowerShell -e --silent --accept-package-agreements --accept-source-agreements | Out-Null } catch { Ok 'No se pudo instalar PowerShell 7 (sigue con el de Windows)' }
+    }
+    if (-not (Get-AppxPackage Microsoft.WindowsTerminal -ErrorAction SilentlyContinue)) {
+        Ok 'Instalando Windows Terminal'
+        try { & winget install --id Microsoft.WindowsTerminal -e --silent --accept-package-agreements --accept-source-agreements | Out-Null } catch { Ok 'No se pudo instalar Windows Terminal' }
+    }
+}
 & "$origen\scripts\terminal.ps1"
 
 # ---------------------------------------------------------------- 6. Barra de tareas de Windows

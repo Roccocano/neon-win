@@ -6,7 +6,7 @@ El escritorio **Synthwave neón** de Arch (i3 + polybar + rofi + alacritty) llev
 |--------------|-------------------|-----------------------------------------------|
 | i3           | **GlazeWM**       | ventanas en mosaico, gaps, bordes neón, escritorios 1-6 |
 | polybar      | **Zebar** (arriba)| escritorios · hora · batería, CPU, RAM, disco, red, volumen, bandeja |
-| i3bar        | **Zebar** (abajo) | escritorios · modo · wifi, disco, carga       |
+| i3bar        | **Zebar** (abajo) | escritorios · modo · wifi, disco, CPU, GPU NVIDIA (uso y temperatura), temperatura |
 | rofi         | **Flow Launcher** | lanzador de apps con `Super+D`                |
 | alacritty    | **Windows Terminal + PowerShell 7** | la misma paleta, fuente y estilo |
 
@@ -23,6 +23,7 @@ O descarga [`install.cmd`](install.cmd) y dale doble clic.
 Pide permisos de administrador una sola vez, instala los programas desde sus páginas oficiales de GitHub, la fuente **CaskaydiaMono Nerd Font**, copia la configuración (respaldando la que hubiera como `*.neon-respaldo`), oculta la barra de tareas de Windows y deja todo arrancando al iniciar sesión.
 
 > Tu usuario de Windows tiene que ser administrador (el de siempre en una PC personal).
+> Si falta **PowerShell 7** o **Windows Terminal**, el instalador los pone con `winget`. La temperatura de GPU solo aparece con tarjeta NVIDIA (usa `nvidia-smi`); sin ella, esa parte de la barra se oculta sola.
 
 ## Atajos
 
@@ -61,6 +62,13 @@ Barra superior: rueda del mouse sobre el volumen = ±5 %, botones `−` / `+`, c
 | `%APPDATA%\FlowLauncher\Themes\Synthwave.xaml`  | lanzador              |
 
 Después de editar: `Super + Shift + R`.
+
+## Si algo falla
+
+- El instalador guarda su registro en `%LOCALAPPDATA%\neon-win\install.log`.
+- Las barras no salen: `Get-Process glazewm,zebar` debe mostrar los dos. Si falta `zebar`: `& "$HOME\.glzr\neon\zebar.ps1"`.
+- Aviso de atajo `Alt+Space` en Flow Launcher: otro programa (p. ej. la Paleta de comandos de PowerToys) lo usa; aquí Flow usa `Alt+F2`.
+- Superposición de NVIDIA (FPS/GPU) encima de la barra: apágala en la app de NVIDIA, Configuración, Superposición.
 
 ## Desinstalar
 
