@@ -26,6 +26,6 @@ if (-not $mutex.WaitOne(0)) { return }
 try {
     while ($true) {              # explorer la vuelve a mostrar a veces (reinicio, Win+T...): se oculta de nuevo
         Set-Barras 0
-        Start-Sleep -Milliseconds 700
+        Start-Sleep -Milliseconds 2500
     }
 } finally { Set-Barras 5 }
