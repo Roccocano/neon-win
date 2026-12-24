@@ -25,27 +25,22 @@
     </div>
 
     <script type="module">
-      import { zebar, pintarEscritorios, tam, dos, esc } from './comun.js';
+      import { zebar, pintarEscritorios, tam, dos, esc, poner, DATOS } from './comun.js';
 
       const $ = (id) => document.getElementById(id);
 
       // Reloj: 14:05:09 + fecha en magenta (como polybar)
       function reloj() {
         const d = new Date();
-        $('fecha').innerHTML =
+        poner($('fecha'),
           `${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())} ` +
-          `<span class="p-magenta">${dos(d.getDate())}-${dos(d.getMonth() + 1)}-${d.getFullYear()}</span>`;
+          `<span class="p-magenta">${dos(d.getDate())}-${dos(d.getMonth() + 1)}-${d.getFullYear()}</span>`);
       }
       reloj();
       setInterval(reloj, 1000);
 
       const p = zebar.createProviderGroup({
-        glazewm: { type: 'glazewm' },
-        cpu: { type: 'cpu', refreshInterval: 3000 },
-        memory: { type: 'memory', refreshInterval: 3000 },
-        battery: { type: 'battery', refreshInterval: 10000 },
-        disk: { type: 'disk', refreshInterval: 30000 },
-        network: { type: 'network', refreshInterval: 2000 },
+        ...DATOS,
         audio: { type: 'audio' },
         systray: { type: 'systray' },
       });
@@ -87,26 +82,26 @@
           if (b.isCharging) pref = 'CHG';
           else if (b.state === 'full' || pct >= 99) pref = 'FULL';
           else if (pct <= 15) { pref = 'LOW'; cls = 'p-alert'; }
-          $('bateria').innerHTML = `<span class="${cls}">${pref}</span> ${pct}%`;
-        } else $('bateria').innerHTML = '';
+          poner($('bateria'), `<span class="${cls}">${pref}</span> ${pct}%`);
+        } else poner($('bateria'), '');
 
-        if (o.cpu) $('cpu').innerHTML = `<span class="p-cyan">CPU</span> ${Math.round(o.cpu.usage)}%`;
-        if (o.memory) $('ram').innerHTML = `<span class="p-pink">RAM</span> ${Math.round(o.memory.usage)}%`;
+        if (o.cpu) poner($('cpu'), `<span class="p-cyan">CPU</span> ${Math.round(o.cpu.usage)}%`);
+        if (o.memory) poner($('ram'), `<span class="p-pink">RAM</span> ${Math.round(o.memory.usage)}%`);
 
         // Espacio libre en C:
         const c = o.disk?.disks?.find((d) => /^C:/i.test(d.mountPoint)) ?? o.disk?.disks?.[0];
-        if (c) $('disco').innerHTML = `<span class="p-magenta">DISK</span> ${tam(c.availableSpace, 0)}`;
+        if (c) poner($('disco'), `<span class="p-magenta">DISK</span> ${tam(c.availableSpace, 0)}`);
 
         // Red: SSID ↓bajada ↑subida
         const n = o.network;
         if (n) {
           const ssid = n.defaultGateway?.ssid ?? (n.defaultInterface?.type === 'ethernet' ? 'Ethernet' : null);
           if (ssid || n.defaultInterface) {
-            $('red').innerHTML =
+            poner($('red'),
               `<span class="p-cyan">NET</span> ${esc(ssid ?? '')} ` +
-              `<span class="net-vel">↓${tam(n.traffic?.received)}/s ↑${tam(n.traffic?.transmitted)}/s</span>`;
+              `<span class="net-vel">↓${tam(n.traffic?.received)}/s ↑${tam(n.traffic?.transmitted)}/s</span>`);
           } else {
-            $('red').innerHTML = '<span class="p-alert">Desconectado</span>';
+            poner($('red'), '<span class="p-alert">Desconectado</span>');
           }
         }
 
@@ -114,22 +109,24 @@
         const dev = o.audio?.defaultPlaybackDevice;
         if (dev) {
           const v = Math.round(dev.volume);
-          $('vol-txt').innerHTML = `<span class="p-yellow">VOL</span> ${v}% ${barraVol(v)}`;
+          poner($('vol-txt'), `<span class="p-yellow">VOL</span> ${v}% ${barraVol(v)}`);
         }
 
         // Bandeja de iconos (clic = abrir la app)
         const t = o.systray;
         if (t) {
-          $('tray').innerHTML = t.icons
+          poner($('tray'), t.icons
             .map((i) => `<img src="${esc(i.iconUrl)}" title="${esc(i.tooltip)}" data-id="${esc(i.id)}" />`)
-            .join('');
-          $('tray').querySelectorAll('img').forEach((img) => {
-            const icon = t.icons.find((i) => i.id === img.dataset.id);
-            img.addEventListener('click', () => t.onLeftClick?.(icon.id));
-            img.addEventListener('contextmenu', (e) => { e.preventDefault(); t.onRightClick?.(icon.id); });
-          });
+            .join(''));
         }
       }
+      const idIcono = (e) => e.target.closest('img')?.dataset.id;
+      $('tray').addEventListener('click', (e) => { const id = idIcono(e); if (id) p.outputMap.systray?.onLeftClick?.(id); });
+      $('tray').addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        const id = idIcono(e);
+        if (id) p.outputMap.systray?.onRightClick?.(id);
+      });
 
       pintar();
       p.onOutput(pintar);

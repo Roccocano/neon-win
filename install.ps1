@@ -6,7 +6,8 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -Command "$d = Join-Path $env:TEMP ('neon-win-' + [IO.Path]::GetRandomFileName()); New-Item -ItemType Directory $d | Out-Null; $f = Join-Path $d 'install.ps1'; Invoke-WebRequest https://raw.githubusercontent.com/Roccocano/neon-win/main/install.ps1 -OutFile $f -UseBasicParsing; & $f"
 # Para probar otra rama: descargar install.ps1 de esa rama y ejecutarlo con -Rama <nombre-de-la-rama>
 
-param([string]$Rama = 'main')
+# -Origen y -Sid los usa el propio instalador al pedir permisos de administrador.
+param([string]$Rama = 'main', [string]$Origen = '', [string]$Sid = '')
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # descargas mucho mas rapidas
@@ -28,10 +29,18 @@ if (-not $PSCommandPath) {
     return
 }
 
-# Registro para depurar: %LOCALAPPDATA%\neon-win\install.log
 $logDir = Join-Path $env:LOCALAPPDATA 'neon-win'
-New-Item -ItemType Directory $logDir -Force | Out-Null
-try { Start-Transcript -Path (Join-Path $logDir 'install.log') -Force | Out-Null } catch {}
+$tmp = $null
+
+# Cualquier error: se explica, se limpia y la ventana espera (antes se cerraba sin poder leerlo)
+trap {
+    Write-Host "`nLa instalacion NO termino: $_" -ForegroundColor Red
+    Write-Host "Linea $($_.InvocationInfo.ScriptLineNumber). Registro: $logDir\install.log" -ForegroundColor Yellow
+    try { Stop-Transcript | Out-Null } catch {}
+    try { if ($tmp) { Remove-CarpetaSegura $tmp } } catch {}
+    Read-Host 'Pulsa Enter para cerrar' | Out-Null
+    exit 1
+}
 
 function Titulo($t) { Write-Host "`n==> $t" -ForegroundColor Magenta }
 function Ok($t)     { Write-Host "    $t" -ForegroundColor Cyan }
@@ -41,10 +50,39 @@ $identidad = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIde
 $esAdmin = $identidad.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $esAdmin) {
     Write-Host 'Pidiendo permisos de administrador (para instalar los programas)...' -ForegroundColor Yellow
-    # Se relanza el MISMO archivo que se esta ejecutando (no se vuelve a descargar)
-    Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Rama $Rama"
+    # %TEMP% lo puede escribir cualquier programa del usuario. Por eso la parte de administrador comprueba el
+    # SHA256 de este archivo, lo copia a una carpeta solo para administradores y ejecuta esa copia.
+    $comilla = { param($t) $t.Replace("'", "''") }
+    $hashYo = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash
+    $local = if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'glazewm\config.yaml')) { $PSScriptRoot } else { '' }
+    $orden = @'
+try {
+$ErrorActionPreference = 'Stop';
+$b = [IO.File]::ReadAllBytes('@RUTA@');
+$h = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace('-', '');
+if ($h -ne '@HASH@') { throw 'El instalador cambio despues de abrirlo; se cancela.' };
+$d = Join-Path $env:SystemRoot ('Temp\neon-win-' + [guid]::NewGuid());
+[void](New-Item -ItemType Directory $d);
+& (Join-Path $env:SystemRoot 'System32\icacls.exe') $d /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null;
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo proteger la carpeta temporal.' };
+$f = Join-Path $d 'install.ps1';
+[IO.File]::WriteAllBytes($f, $b);
+& $f -Rama '@RAMA@' -Origen '@ORIGEN@' -Sid '@SID@'
+} catch { Write-Host $_ -ForegroundColor Red; [void](Read-Host 'Pulsa Enter para cerrar') }
+'@
+    $orden = $orden.Replace('@RUTA@', (& $comilla $PSCommandPath)).Replace('@HASH@', $hashYo).Replace('@RAMA@', $Rama)
+    $orden = $orden.Replace('@ORIGEN@', (& $comilla $local)).Replace('@SID@', $identidad.Identity.User.Value)
+    $orden = $orden -replace '\r?\n', ' '
+    Start-Process "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$orden`""
     return
 }
+if ($Sid -and $Sid -ne $identidad.Identity.User.Value) {
+    throw 'Los permisos se dieron con OTRA cuenta de Windows y la configuracion quedaria en ella. Tu usuario tiene que ser administrador.'
+}
+
+# Registro para depurar: %LOCALAPPDATA%\neon-win\install.log
+New-Item -ItemType Directory $logDir -Force | Out-Null
+try { Start-Transcript -Path (Join-Path $logDir 'install.log') -Force | Out-Null } catch {}
 
 Write-Host @'
 
@@ -76,32 +114,37 @@ function Remove-CarpetaSegura($ruta) {
     if (-not (Test-Path -LiteralPath $ruta)) { return }
     $item = Get-Item -LiteralPath $ruta -Force
     if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { $item.Delete(); return }
+    if (-not $item.PSIsContainer) { $item.Delete(); return }
     [IO.Directory]::Delete($ruta, $true)   # .NET no entra en los enlaces de dentro
 }
 $tmp = New-CarpetaPrivada
 
 # ---------------------------------------------------------------- 2. Archivos del repo
 Titulo 'Descargando configuracion'
-$origen = $PSScriptRoot
-if (-not $origen -or -not (Test-Path (Join-Path $origen 'glazewm\config.yaml'))) {
+if (-not $Origen) { $Origen = $PSScriptRoot }
+if (-not (Test-Path -LiteralPath (Join-Path $Origen 'glazewm\config.yaml'))) {
     $zip = Join-Path $tmp 'repo.zip'
     Invoke-WebRequest "https://github.com/$Repo/archive/refs/heads/$Rama.zip" -OutFile $zip -UseBasicParsing
-    Expand-Archive $zip -DestinationPath $tmp -Force
-    $origen = (Get-ChildItem $tmp -Directory | Select-Object -First 1).FullName
+    Expand-Archive $zip -DestinationPath "$tmp\repo" -Force
+    $Origen = (Get-ChildItem "$tmp\repo" -Directory | Select-Object -First 1).FullName
 }
-Ok "Origen: $origen"
+Ok "Origen: $Origen"
 
 # ---------------------------------------------------------------- 3. Programas
 # Versiones fijas con su SHA256; nada se ejecuta si el hash no coincide.
 # Hashes de los manifiestos de winget (microsoft/winget-pkgs) y Scoop (ScoopInstaller/Extras).
 # Para actualizar un programa: cambiar version, URL y hash juntos. Si cambias Zebar, actualiza
 # tambien la copia de la libreria en zebar\synthwave (zebar-X.Y.Z.js y el import de comun.js).
-$GlazeWM = @{ Url = 'https://github.com/glzr-io/glazewm/releases/download/v3.10.1/standalone-glazewm-v3.10.1-x64.msi'
+$GlazeWM = @{ Version = '3.10.1'
+              Url = 'https://github.com/glzr-io/glazewm/releases/download/v3.10.1/standalone-glazewm-v3.10.1-x64.msi'
               Sha256 = 'AD4122DD4420690E502E7DF3CE8D1E4772BF1246CC815DB0DD2AAAC0E4DC583F' }
-$Zebar   = @{ Url = 'https://github.com/glzr-io/zebar/releases/download/v3.3.1/zebar-v3.3.1-opt1-x64.msi'
+$Zebar   = @{ Version = '3.3.1'
+              Url = 'https://github.com/glzr-io/zebar/releases/download/v3.3.1/zebar-v3.3.1-opt1-x64.msi'
               Sha256 = '1D5584BE8DEF58F828D55ED09CEE52FE80FDD60EA118141F37963AA80E902C28' }
 $Flow    = @{ Url = 'https://github.com/Flow-Launcher/Flow.Launcher/releases/download/v2.1.4/Flow-Launcher-Setup.exe'
               Sha256 = '0E7B4EA82192702A98A10F8EC257C3830F6591B80517D291A83854C0DF54FC20' }
+$Fuente  = @{ Url = 'https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/CascadiaMono.zip'
+              Sha256 = 'DE0CF0969685720F958788400CCE5A065D6BB49FF1F865C964341A604B01CBD8' }
 
 function Get-Verificado($prog) {
     $nombre = Split-Path ([Uri]$prog.Url).AbsolutePath -Leaf
@@ -132,64 +175,116 @@ function Find-Exe($nombre) {
     return $null
 }
 
+# Version instalada segun "Aplicaciones" de Windows ($null si no aparece). zebar.exe dice 0.0.0, no sirve mirarlo.
+function Get-VersionInstalada($nombre) {
+    $claves = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+              'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+              'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    Get-ItemProperty $claves -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $nombre } |
+        ForEach-Object { $_.DisplayVersion -as [version] } | Sort-Object -Descending | Select-Object -First 1
+}
+function Test-Falta($nombre, $exe, $prog) {   # falta, o es mas vieja que la fijada arriba
+    if (-not (Find-Exe $exe)) { return $true }
+    $v = Get-VersionInstalada $nombre
+    if ($v -and $v -lt [version]$prog.Version) { Ok "$nombre $v es antiguo: se actualiza a $($prog.Version)"; return $true }
+    Ok "$nombre ya instalado"
+    return $false
+}
+
 Titulo 'Instalando programas'
-# Se cierran si ya estaban abiertos (para poder actualizar)
+# Primero se descarga y verifica todo; el escritorio solo se cierra cuando ya hay con que reemplazarlo
+$msis = @()
+if (Test-Falta 'GlazeWM' 'glazewm.exe' $GlazeWM) { $msis += Get-Verificado $GlazeWM }
+if (Test-Falta 'Zebar' 'zebar.exe' $Zebar)       { $msis += Get-Verificado $Zebar }
+$setupFlow = $null
+if (-not (Test-Path "$env:LOCALAPPDATA\FlowLauncher\Flow.Launcher.exe")) { $setupFlow = Get-Verificado $Flow } else { Ok 'Flow Launcher ya instalado' }
+
 Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match 'barra-tareas' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 'glazewm', 'zebar', 'Flow.Launcher' | ForEach-Object { Stop-Process -Name $_ -Force -ErrorAction SilentlyContinue }
 
-if (-not (Find-Exe 'glazewm.exe')) { Ok 'GlazeWM (gestor de ventanas tipo i3)'; Install-Msi (Get-Verificado $GlazeWM) } else { Ok 'GlazeWM ya instalado' }
-if (-not (Find-Exe 'zebar.exe'))   { Ok 'Zebar (barras)';                       Install-Msi (Get-Verificado $Zebar) }                          else { Ok 'Zebar ya instalado' }
-if (-not (Test-Path "$env:LOCALAPPDATA\FlowLauncher\Flow.Launcher.exe")) {
-    Ok 'Flow Launcher (lanzador tipo rofi)'
-    $setup = Get-Verificado $Flow
-    Start-Process $setup -ArgumentList '--silent' -Wait
+foreach ($m in $msis) { Ok "Instalando $(Split-Path $m -Leaf)"; Install-Msi $m }
+if ($setupFlow) {
+    Ok 'Instalando Flow Launcher (lanzador tipo rofi)'
+    Start-Process $setupFlow -ArgumentList '--silent' -Wait
     Start-Sleep -Seconds 5
     Stop-Process -Name 'Flow.Launcher' -Force -ErrorAction SilentlyContinue
-} else { Ok 'Flow Launcher ya instalado' }
+}
 
 # ---------------------------------------------------------------- 4. Fuente
 Titulo 'Fuente CaskaydiaMono Nerd Font'
 $dirFuentes = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"
 if (-not (Test-Path "$dirFuentes\CaskaydiaMonoNerdFont-Regular.ttf")) {
-    $fz = Join-Path $tmp 'CascadiaMono.zip'
-    Invoke-WebRequest 'https://github.com/ryanoasis/nerd-fonts/releases/latest/download/CascadiaMono.zip' -OutFile $fz -UseBasicParsing
+    $fz = Get-Verificado $Fuente
     Expand-Archive $fz -DestinationPath "$tmp\fuente" -Force
     New-Item -ItemType Directory $dirFuentes -Force | Out-Null
     $reg = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
+    Add-Type -Namespace Neon -Name Fuentes -MemberDefinition @'
+[DllImport("gdi32.dll", CharSet = CharSet.Unicode)] public static extern int AddFontResource(string f);
+[DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint o, uint t, out IntPtr r);
+'@
     Get-ChildItem "$tmp\fuente" -Filter 'CaskaydiaMonoNerdFont-*.ttf' | ForEach-Object {
         Copy-Item $_.FullName $dirFuentes -Force
         $nombre = ($_.BaseName -replace 'CaskaydiaMonoNerdFont-', 'CaskaydiaMono Nerd Font ') + ' (TrueType)'
         New-ItemProperty $reg -Name $nombre -Value "$dirFuentes\$($_.Name)" -PropertyType String -Force | Out-Null
+        [void][Neon.Fuentes]::AddFontResource("$dirFuentes\$($_.Name)")   # disponible ya, sin cerrar sesion
     }
+    $r = [IntPtr]::Zero   # avisa a las ventanas abiertas (WM_FONTCHANGE)
+    [void][Neon.Fuentes]::SendMessageTimeout([IntPtr]0xffff, 0x1D, [IntPtr]::Zero, [IntPtr]::Zero, 2, 1000, [ref]$r)
     Ok 'Instalada'
 } else { Ok 'Ya estaba instalada' }
 
 # ---------------------------------------------------------------- 5. Configuracion
 Titulo 'Copiando configuracion Synthwave'
+# Lo que habia antes de neon-win se respalda junto al archivo como .neon-respaldo (lo usa el desinstalador).
+# Si lo que hay ya es de neon-win pero distinto (lo editaste, o es otra version), se guarda la ultima copia en
+# %LOCALAPPDATA%\neon-win\anterior antes de reemplazarlo.
+$anterior = Join-Path $logDir 'anterior'
+function Get-Huella($ruta) {
+    if (Test-Path -LiteralPath $ruta -PathType Leaf) { return (Get-FileHash -LiteralPath $ruta).Hash }
+    $base = (Get-Item -LiteralPath $ruta).FullName.Length
+    (Get-ChildItem -LiteralPath $ruta -Recurse -File | Sort-Object FullName |
+        ForEach-Object { $_.FullName.Substring($base) + '=' + (Get-FileHash -LiteralPath $_.FullName).Hash }) -join '|'
+}
+function Test-EsNeon($ruta) {
+    if (Test-Path -LiteralPath $ruta -PathType Container) { return $true }   # solo zebar\synthwave, que es nuestra
+    return [bool](Select-String -LiteralPath $ruta -Pattern 'neon-win|synthwave' -Quiet)
+}
 function Copiar($desde, $hacia) {
-    $dir = Split-Path $hacia
-    New-Item -ItemType Directory $dir -Force | Out-Null
-    if ((Test-Path $hacia) -and -not (Test-Path "$hacia.neon-respaldo")) {
-        Copy-Item $hacia "$hacia.neon-respaldo" -Recurse -Force   # respaldo de lo que habia
+    New-Item -ItemType Directory (Split-Path $hacia) -Force | Out-Null
+    if (Test-Path -LiteralPath $hacia) {
+        if ((Get-Huella $desde) -eq (Get-Huella $hacia)) { Ok "$hacia (sin cambios)"; return }
+        if (Test-EsNeon $hacia) {
+            New-Item -ItemType Directory $anterior -Force | Out-Null
+            $copia = Join-Path $anterior (Split-Path $hacia -Leaf)
+            Remove-CarpetaSegura $copia
+            Copy-Item -LiteralPath $hacia $copia -Recurse -Force
+            Ok "Tu version anterior quedo en $copia"
+        } elseif (-not (Test-Path -LiteralPath "$hacia.neon-respaldo")) {
+            Copy-Item -LiteralPath $hacia "$hacia.neon-respaldo" -Force
+        }
+        Remove-CarpetaSegura $hacia
     }
-    Copy-Item $desde $hacia -Recurse -Force
+    Copy-Item -LiteralPath $desde $hacia -Recurse -Force
     Ok $hacia
 }
 $glzr = Join-Path $HOME '.glzr'
-Copiar "$origen\glazewm\config.yaml"     "$glzr\glazewm\config.yaml"
-Remove-CarpetaSegura "$glzr\zebar\synthwave"
-Copiar "$origen\zebar\synthwave"         "$glzr\zebar\synthwave"
-Copiar "$origen\zebar\settings.json"     "$glzr\zebar\settings.json"
-Copiar "$origen\scripts\perfil.ps1"      "$glzr\neon\perfil.ps1"
-Copiar "$origen\scripts\barra-tareas.ps1" "$glzr\neon\barra-tareas.ps1"
-Copiar "$origen\scripts\terminal.ps1"     "$glzr\neon\terminal.ps1"
-Copiar "$origen\scripts\zebar.ps1"        "$glzr\neon\zebar.ps1"
-Copiar "$origen\flow\Synthwave.xaml"     "$env:APPDATA\FlowLauncher\Themes\Synthwave.xaml"
+Copiar "$Origen\glazewm\config.yaml"     "$glzr\glazewm\config.yaml"
+Copiar "$Origen\zebar\synthwave"         "$glzr\zebar\synthwave"
+Copiar "$Origen\zebar\settings.json"     "$glzr\zebar\settings.json"
+Copiar "$Origen\scripts\perfil.ps1"      "$glzr\neon\perfil.ps1"
+Copiar "$Origen\scripts\barra-tareas.ps1" "$glzr\neon\barra-tareas.ps1"
+Copiar "$Origen\scripts\terminal.ps1"     "$glzr\neon\terminal.ps1"
+Copiar "$Origen\scripts\suspender.ps1"    "$glzr\neon\suspender.ps1"
+Copiar "$Origen\scripts\zebar.ps1"        "$glzr\neon\zebar.ps1"
+Copiar "$Origen\flow\Synthwave.xaml"     "$env:APPDATA\FlowLauncher\Themes\Synthwave.xaml"
 
 # Flow Launcher: tema Synthwave + fuente
 $flowCfg = "$env:APPDATA\FlowLauncher\Settings\Settings.json"
 New-Item -ItemType Directory (Split-Path $flowCfg) -Force | Out-Null
-$cfg = if (Test-Path $flowCfg) { Get-Content $flowCfg -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
+$cfg = if (Test-Path $flowCfg) { Get-Content $flowCfg -Raw -Encoding UTF8 | ConvertFrom-Json } else { [pscustomobject]@{} }
+if (-not $cfg) { $cfg = [pscustomobject]@{} }
+# Respaldo de los ajustes previos (el desinstalador devuelve solo los que se cambian aqui)
+if ((Test-Path $flowCfg) -and $cfg.Theme -ne 'Synthwave') { Copy-Item $flowCfg "$flowCfg.neon-respaldo" -Force }
 $valores = @{
     Theme = 'Synthwave'; QueryBoxFont = 'CaskaydiaMono Nerd Font'; ResultFont = 'CaskaydiaMono Nerd Font'
     ResultSubFont = 'CaskaydiaMono Nerd Font'; Hotkey = 'Alt + F2'; QueryBoxFontSize = 18; ResultItemFontSize = 14; MaxResultsToShow = 8
@@ -205,14 +300,16 @@ $winget = Get-Command winget -ErrorAction SilentlyContinue
 if ($winget) {
     if (-not (Get-Command pwsh -ErrorAction SilentlyContinue)) {
         Ok 'Instalando PowerShell 7'
-        try { & winget install --id Microsoft.PowerShell -e --silent --accept-package-agreements --accept-source-agreements | Out-Null } catch { Ok 'No se pudo instalar PowerShell 7 (sigue con el de Windows)' }
+        try { & winget install --id Microsoft.PowerShell -e --silent --accept-package-agreements --accept-source-agreements | Out-Null } catch {}
+        if ($LASTEXITCODE -ne 0) { Ok 'No se pudo instalar PowerShell 7 (sigue con el de Windows)' }
     }
     if (-not (Get-AppxPackage Microsoft.WindowsTerminal -ErrorAction SilentlyContinue)) {
         Ok 'Instalando Windows Terminal'
-        try { & winget install --id Microsoft.WindowsTerminal -e --silent --accept-package-agreements --accept-source-agreements | Out-Null } catch { Ok 'No se pudo instalar Windows Terminal' }
+        try { & winget install --id Microsoft.WindowsTerminal -e --silent --accept-package-agreements --accept-source-agreements | Out-Null } catch {}
+        if ($LASTEXITCODE -ne 0) { Ok 'No se pudo instalar Windows Terminal' }
     }
 }
-& "$origen\scripts\terminal.ps1"
+try { & "$Origen\scripts\terminal.ps1" } catch { Ok "No se pudo aplicar el estilo a la terminal: $_" }   # no detiene el resto
 
 # ---------------------------------------------------------------- 6. Barra de tareas de Windows
 Titulo 'Ocultando la barra de tareas de Windows (las barras neon la reemplazan)'
@@ -243,11 +340,21 @@ Ok $glazeExe
 
 # ---------------------------------------------------------------- 8. Arrancar
 Titulo 'Arrancando'
-Start-Sleep -Seconds 2
-# Se lanza sin permisos de admin (a traves de explorer) como cualquier app normal
-Start-Process explorer.exe -ArgumentList "`"$glazeExe`""
-Start-Process explorer.exe -ArgumentList "`"$env:LOCALAPPDATA\FlowLauncher\Flow.Launcher.exe`""
+# Se lanza sin permisos de admin (a traves de explorer) como cualquier app normal. Hay que esperar a que explorer
+# vuelva: si no esta corriendo, el nuevo explorer (y todo lo que abra) quedaria con permisos de administrador.
+$sesion = (Get-Process -Id $PID).SessionId
+$listo = $false
+foreach ($n in 1..30) {
+    if (Get-Process explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $sesion }) { $listo = $true; break }
+    Start-Sleep -Milliseconds 500
+}
+if ($listo) {
+    Start-Sleep -Seconds 2
+    Start-Process explorer.exe -ArgumentList "`"$glazeExe`""
+    Start-Process explorer.exe -ArgumentList "`"$env:LOCALAPPDATA\FlowLauncher\Flow.Launcher.exe`""
+} else { Ok 'El escritorio de Windows no volvio a tiempo: cierra sesion y vuelve a entrar para arrancar neon-win.' }
 Remove-CarpetaSegura $tmp   # descargas temporales
+if ($PSScriptRoot -like "$env:SystemRoot\Temp\neon-win-*") { Remove-CarpetaSegura $PSScriptRoot }   # copia privada del instalador
 
 Write-Host @'
 
@@ -261,3 +368,4 @@ Write-Host @'
     Super+Shift+P      pausar atajos (para jugar)
 '@ -ForegroundColor Cyan
 Read-Host 'Pulsa Enter para cerrar'
+try { Stop-Transcript | Out-Null } catch {}

@@ -16,7 +16,7 @@
     </div>
 
     <script type="module">
-      import { zebar, pintarEscritorios, tam, esc, nombreSeguro } from './comun.js';
+      import { zebar, pintarEscritorios, tam, esc, nombreSeguro, poner, DATOS } from './comun.js';
 
       const $ = (id) => document.getElementById(id);
 
@@ -26,17 +26,33 @@
         redimensionar: 'Redimensionar: flechas o j/k/ñ · Esc para salir',
       };
 
-      const p = zebar.createProviderGroup({
-        glazewm: { type: 'glazewm' },
-        cpu: { type: 'cpu', refreshInterval: 5000 },
-        disk: { type: 'disk', refreshInterval: 30000 },
-        network: { type: 'network', refreshInterval: 10000 },
-      });
+      const { memory, ...datos } = DATOS;   // esta barra no muestra la RAM
+      const p = zebar.createProviderGroup(datos);
 
-      // Temperatura: se consulta cada 10 s con PowerShell (zona termica ACPI, en Kelvin)
+      const enPausa = () => p.outputMap.glazewm?.isPaused === true;
+      const conBateria = () => p.outputMap.battery?.state === 'discharging';
+
+      // Repite una lectura sin encimarlas. En pausa (Super+Shift+P, para jugar) no ejecuta nada.
+      // Tras 3 fallos seguidos (equipo sin ese dato) solo reintenta cada 10 minutos.
+      function repetir(leer, ms) {
+        let fallos = 0;
+        const vuelta = async () => {
+          if (!enPausa()) {
+            const antes = estadoLecturas();
+            fallos = (await leer()) ? 0 : fallos + 1;
+            if (estadoLecturas() !== antes) pintar();
+          }
+          setTimeout(vuelta, fallos >= 3 ? 600000 : ms);
+        };
+        vuelta();
+      }
+      const estadoLecturas = () => JSON.stringify([tempC, gpu]);
+
+      // Temperatura: se consulta cada 60 s con PowerShell (zona termica ACPI, en Kelvin)
       // OJO: zpack.json solo deja ejecutar este comando EXACTO (argsRegex de "powershell").
       // Si cambias CMD_TEMP o sus argumentos, actualiza ese argsRegex o la barra dejara de leer la temperatura.
       let tempC = null;
+      let gpu = null;
       const CMD_TEMP =
         '$t = Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation -ErrorAction SilentlyContinue | ' +
         'ForEach-Object { $_.Temperature } | Sort-Object -Descending | Select-Object -First 1; ' +
@@ -49,14 +65,13 @@
         } catch (e) {
           tempC = null;
         }
-        pintar();
+        return tempC != null;
       }
-      leerTemp();
-      setInterval(leerTemp, 30000);
 
-      // GPU NVIDIA cada 5 s (zpack.json solo permite exactamente estos argumentos de nvidia-smi)
-      let gpu = null;
+      // GPU NVIDIA cada 15 s (zpack.json solo permite exactamente estos argumentos de nvidia-smi).
+      // Con bateria no se consulta: nvidia-smi despierta la grafica y gasta energia.
       async function leerGpu() {
+        if (conBateria()) { gpu = null; return true; }
         try {
           const r = await zebar.shellExec('nvidia-smi', [
             '--query-gpu=utilization.gpu,temperature.gpu', '--format=csv,noheader,nounits',
@@ -66,10 +81,8 @@
         } catch (e) {
           gpu = null;
         }
-        pintar();
+        return gpu != null;
       }
-      leerGpu();
-      setInterval(leerGpu, 10000);
 
       function pintar() {
         const o = p.outputMap;
@@ -91,6 +104,8 @@
         } else {
           elModo.style.display = 'none';
         }
+
+        if (o.glazewm?.isPaused) return;   // jugando: no se redibuja el resto
 
         const partes = [];
 
@@ -130,11 +145,13 @@
           partes.push(`<span class="${cls}">TEMP ${tempC}°C</span>`);
         }
 
-        $('estado').innerHTML = partes.join('');
+        poner($('estado'), partes.join(''));
       }
 
       pintar();
       p.onOutput(pintar);
+      repetir(leerTemp, 60000);
+      repetir(leerGpu, 15000);
     </script>
   </body>
 </html>

@@ -4,12 +4,14 @@
 general:
   # Al arrancar: las dos barras (Zebar)
   startup_commands:
-    - 'shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File %USERPROFILE%\.glzr\neon\zebar.ps1'
-    - 'shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File %USERPROFILE%\.glzr\neon\barra-tareas.ps1'
+    - 'shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\neon\zebar.ps1"'
+    - 'shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\neon\barra-tareas.ps1"'
   shutdown_commands:
     - 'shell-exec taskkill /IM zebar.exe /F'
-    - 'shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File %USERPROFILE%\.glzr\neon\barra-tareas.ps1 -Mostrar'
-  config_reload_commands: []
+    - 'shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\neon\barra-tareas.ps1" -Mostrar'
+  # Super+Shift+R tambien recarga las barras
+  config_reload_commands:
+    - 'shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\neon\zebar.ps1" -Reiniciar'
   focus_follows_cursor: false
   toggle_workspace_on_refocus: false
   cursor_jump:
@@ -112,7 +114,7 @@ binding_modes:
         bindings: ['c']
       - commands: ['wm-disable-binding-mode --name sistema', 'shell-exec rundll32.exe user32.dll,LockWorkStation']
         bindings: ['b']
-      - commands: ['wm-disable-binding-mode --name sistema', 'shell-exec rundll32.exe powrprof.dll,SetSuspendState 0,1,0']
+      - commands: ['wm-disable-binding-mode --name sistema', 'shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\neon\suspender.ps1"']
         bindings: ['s']
       - commands: ['wm-disable-binding-mode --name sistema']
         bindings: ['escape', 'enter']
@@ -208,7 +210,7 @@ keybindings:
   - commands: ['shell-exec rundll32.exe user32.dll,LockWorkStation']
     bindings: ['lwin+shift+x']
   # Perfil de energía equilibrado <-> rendimiento
-  - commands: ['shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File %USERPROFILE%\.glzr\neon\perfil.ps1']
+  - commands: ['shell-exec powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\neon\perfil.ps1"']
     bindings: ['lwin+p']
   # Captura de región (Impr Pant sola = nativa de Windows)
   - commands: ['shell-exec explorer.exe ms-screenclip:']

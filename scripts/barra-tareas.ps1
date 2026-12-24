@@ -1,31 +1,55 @@
 # neon-win - mantiene oculta la barra de tareas de Windows (principal y de otros monitores).
-# Se lanza desde GlazeWM al arrancar. Con -Mostrar la devuelve y termina.
+# Se lanza desde GlazeWM al arrancar. Con -Mostrar termina la copia que la oculta y la devuelve.
+# Si GlazeWM se cierra o falla, la barra de tareas vuelve sola.
 param([switch]$Mostrar)
 
 Add-Type -Namespace Neon -Name Win -MemberDefinition @'
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
 '@
 
-function Set-Barras([int]$modo) {   # 0 = ocultar, 5 = mostrar
+function Set-Barra([IntPtr]$h, [bool]$ver) {   # solo toca la ventana si hace falta
+    if ([Neon.Win]::IsWindowVisible($h) -ne $ver) { [void][Neon.Win]::ShowWindow($h, $(if ($ver) { 5 } else { 0 })) }
+}
+function Set-Barras([bool]$ver) {
     $h = [Neon.Win]::FindWindow('Shell_TrayWnd', $null)
-    if ($h -ne [IntPtr]::Zero) { [void][Neon.Win]::ShowWindow($h, $modo) }
+    if ($h -ne [IntPtr]::Zero) { Set-Barra $h $ver }
     $s = [IntPtr]::Zero
     while (($s = [Neon.Win]::FindWindowEx([IntPtr]::Zero, $s, 'Shell_SecondaryTrayWnd', $null)) -ne [IntPtr]::Zero) {
-        [void][Neon.Win]::ShowWindow($s, $modo)
+        Set-Barra $s $ver
     }
 }
+function Wait-Turno($mutex, [int]$ms) {
+    # Si la copia anterior murio sin soltar el mutex, el turno pasa a esta
+    try { return $mutex.WaitOne($ms) } catch [Threading.AbandonedMutexException] { return $true }
+}
 
-if ($Mostrar) { Set-Barras 5; return }
+$mutex = New-Object Threading.Mutex($false, 'Local\neon-win-barra-tareas')   # una sola copia corriendo
+$parar = New-Object Threading.EventWaitHandle($false, [Threading.EventResetMode]::ManualReset, 'Local\neon-win-barra-tareas-parar')
 
-# Una sola copia corriendo
-$mutex = New-Object Threading.Mutex($false, 'Global\neon-win-barra-tareas')
-if (-not $mutex.WaitOne(0)) { return }
+if ($Mostrar) {
+    [void]$parar.Set()                      # avisa a la copia que la oculta para que termine
+    $turno = Wait-Turno $mutex 5000
+    Set-Barras $true
+    if ($turno) { $mutex.ReleaseMutex() }
+    return
+}
 
+if (-not (Wait-Turno $mutex 5000)) { return }
 try {
+    [void]$parar.Reset()
+    $wm = $null
     while ($true) {              # explorer la vuelve a mostrar a veces (reinicio, Win+T...): se oculta de nuevo
-        Set-Barras 0
-        Start-Sleep -Milliseconds 2500
+        if (-not $wm -or $wm.HasExited) {
+            $wm = Get-Process glazewm -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $wm) { break }
+        }
+        Set-Barras $false
+        if ($parar.WaitOne(2500)) { break }
     }
-} finally { Set-Barras 5 }
+} finally {
+    Set-Barras $true
+    $mutex.ReleaseMutex()
+}

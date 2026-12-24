@@ -17,7 +17,26 @@ const ICONOS = {
 export const nombreSeguro = (s) => /^[\p{L}\p{N}_-]+$/u.test(String(s ?? ''));
 
 export const esc = (s) =>
-  String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Cambia el HTML solo si es distinto: menos trabajo y los clics no se pierden por redibujar
+const ultimo = new WeakMap();
+export function poner(el, html) {
+  if (ultimo.get(el) === html) return;
+  ultimo.set(el, html);
+  el.innerHTML = html;
+}
+
+// Intervalos (ms) comunes. Zebar comparte una sola lectura entre barras y monitores SOLO si la
+// configuracion es identica, asi que las dos barras deben usar estos mismos objetos.
+export const DATOS = {
+  glazewm: { type: 'glazewm' },
+  cpu: { type: 'cpu', refreshInterval: 5000 },
+  memory: { type: 'memory', refreshInterval: 5000 },
+  battery: { type: 'battery', refreshInterval: 30000 },
+  disk: { type: 'disk', refreshInterval: 60000 },
+  network: { type: 'network', refreshInterval: 5000 },
+};
 
 export function etiquetaEscritorio(w) {
   const icono = ICONOS[w.name] ? ICONOS[w.name] + '  ' : '';
@@ -27,18 +46,17 @@ export function etiquetaEscritorio(w) {
 
 // Dibuja los botones de escritorios; clic = enfocar ese escritorio
 export function pintarEscritorios(cont, glazewm, conClases) {
-  if (!glazewm) { cont.innerHTML = ''; return; }
-  cont.innerHTML = glazewm.currentWorkspaces
+  if (!glazewm) { cont.onclick = null; poner(cont, ''); return; }
+  poner(cont, glazewm.currentWorkspaces
     .map((w) => {
       const clase = w.hasFocus ? 'activo' : (conClases && w.isDisplayed ? 'visible' : '');
       return `<div class="ws ${clase}" data-ws="${esc(w.name)}">${etiquetaEscritorio(w)}</div>`;
     })
-    .join('');
-  cont.querySelectorAll('.ws').forEach((el) =>
-    el.addEventListener('click', () => {
-      if (nombreSeguro(el.dataset.ws)) glazewm.runCommand(`focus --workspace ${el.dataset.ws}`);
-    }),
-  );
+    .join(''));
+  cont.onclick = (e) => {
+    const ws = e.target.closest('.ws')?.dataset.ws;
+    if (ws && nombreSeguro(ws)) glazewm.runCommand(`focus --workspace ${ws}`);
+  };
 }
 
 // "123.4 MB" a partir de un DataSizeMeasure de Zebar

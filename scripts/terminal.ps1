@@ -2,6 +2,18 @@
 # Respalda settings.json como settings.json.neon-respaldo. Con -Restaurar lo devuelve.
 param([switch]$Restaurar)
 
+$aparte = Join-Path $env:LOCALAPPDATA 'neon-win'
+$wt = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+$nuevo = "$wt\LocalState\settings.json"
+
+# Windows Terminal instalado pero nunca abierto: aun no tiene settings.json. Se crea uno minimo y Terminal
+# completa el resto al abrirse. La marca .neon-creado indica que no habia uno original que restaurar.
+if (-not $Restaurar -and (Test-Path $wt) -and -not (Test-Path $nuevo)) {
+    New-Item -ItemType Directory "$wt\LocalState" -Force | Out-Null
+    [IO.File]::WriteAllText($nuevo, '{ "profiles": { "defaults": {}, "list": [] } }', (New-Object Text.UTF8Encoding $false))
+    New-Item -ItemType File "$nuevo.neon-creado" -Force | Out-Null
+}
+
 $rutas = @(
     "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json",
     "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe\LocalState\settings.json",
@@ -14,15 +26,22 @@ foreach ($ruta in $rutas) {
     $resp = "$ruta.neon-respaldo"
     if ($Restaurar) {
         if (Test-Path $resp) { Move-Item $resp $ruta -Force; Write-Host "    Restaurado: $ruta" }
+        elseif (Test-Path "$ruta.neon-creado") {
+            # No habia original: se guarda aparte y Terminal vuelve a crear el suyo
+            New-Item -ItemType Directory $aparte -Force | Out-Null
+            Move-Item $ruta (Join-Path $aparte 'terminal-settings.json') -Force
+            Remove-Item "$ruta.neon-creado" -Force
+            Write-Host "    Restaurado: $ruta"
+        }
         continue
     }
-    if (-not (Test-Path $resp)) { Copy-Item $ruta $resp }
+    if (-not (Test-Path $resp) -and -not (Test-Path "$ruta.neon-creado")) { Copy-Item $ruta $resp }
 
     # settings.json admite comentarios y comas finales; PowerShell 5.1 no, asi que se limpian
     $txt = Get-Content $ruta -Raw -Encoding UTF8
-    $txt = $txt -replace '(?m)^\s*//.*$', ''
-    $txt = [regex]::Replace($txt, '/\*.*?\*/', '', 'Singleline')
-    $txt = [regex]::Replace($txt, ',(\s*[}\]])', '$1')
+    # (los textos entre comillas se conservan tal cual: pueden llevar // de una URL o comas)
+    $txt = [regex]::Replace($txt, '("(?:\\.|[^"\\])*")|//[^\r\n]*|/\*[\s\S]*?\*/', '$1')
+    $txt = [regex]::Replace($txt, '("(?:\\.|[^"\\])*")|,(?=\s*[}\]])', '$1')
     $cfg = $txt | ConvertFrom-Json
 
     function Poner($obj, $nombre, $valor) { $obj | Add-Member -NotePropertyName $nombre -NotePropertyValue $valor -Force }
@@ -59,6 +78,10 @@ foreach ($ruta in $rutas) {
     $lista = if ($cfg.profiles.PSObject.Properties['list']) { @($cfg.profiles.list) } else { @() }
     $pwsh = $lista | Where-Object { $_.source -eq 'Windows.Terminal.PowershellCore' -or $_.commandline -match 'pwsh' } | Select-Object -First 1
     if ($pwsh -and $pwsh.guid) { Poner $cfg 'defaultProfile' $pwsh.guid }
+    elseif ((Get-Command pwsh -ErrorAction SilentlyContinue) -or (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe")) {
+        # Recien instalado: Terminal todavia no lo agrega a la lista, pero su guid siempre es este
+        Poner $cfg 'defaultProfile' '{574e775e-4f2a-5b96-ac1e-a2962a402336}'
+    }
 
     [IO.File]::WriteAllText($ruta, ($cfg | ConvertTo-Json -Depth 30), (New-Object Text.UTF8Encoding $false))
     Write-Host "    Terminal Synthwave aplicada: $ruta" -ForegroundColor Cyan

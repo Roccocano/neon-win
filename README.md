@@ -20,10 +20,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "$d = Join-Path $env:TEMP
 
 O descarga [`install.cmd`](install.cmd) y dale doble clic.
 
-Pide permisos de administrador una sola vez, instala los programas desde sus páginas oficiales de GitHub (versiones fijas, y solo si su SHA256 coincide), la fuente **CaskaydiaMono Nerd Font**, copia la configuración (respaldando la que hubiera como `*.neon-respaldo`), oculta la barra de tareas de Windows y deja todo arrancando al iniciar sesión.
+Pide permisos de administrador una sola vez, instala los programas desde sus páginas oficiales de GitHub (versiones fijas, y solo si su SHA256 coincide), la fuente **CaskaydiaMono Nerd Font**, copia la configuración (respaldando la que hubiera como `*.neon-respaldo`; si reinstalas, tu versión editada queda en `%LOCALAPPDATA%\neon-win\anterior`), oculta la barra de tareas de Windows y deja todo arrancando al iniciar sesión.
 
 > Tu usuario de Windows tiene que ser administrador (el de siempre en una PC personal).
-> Si falta **PowerShell 7** o **Windows Terminal**, el instalador los pone con `winget`. La temperatura de GPU solo aparece con tarjeta NVIDIA (usa `nvidia-smi`); sin ella, esa parte de la barra se oculta sola.
+> Si falta **PowerShell 7** o **Windows Terminal**, el instalador los pone con `winget`. La temperatura de GPU solo aparece con tarjeta NVIDIA (usa `nvidia-smi`); sin ella, esa parte de la barra se oculta sola. Con batería tampoco se consulta, para no gastar energía.
 
 ## Atajos
 
@@ -45,7 +45,7 @@ Pide permisos de administrador una sola vez, instala los programas desde sus pá
 | `Super + P`                   | perfil de energía equilibrado ↔ rendimiento |
 | `Shift + Impr Pant`           | captura de una región                   |
 | `Super + Shift + R`           | recargar configuración                  |
-| `Super + Shift + P`           | **pausar todos los atajos** (para jugar)|
+| `Super + Shift + P`           | **pausar todos los atajos** (para jugar); la barra de abajo también deja de medir |
 | `Super + Shift + E`           | salir de GlazeWM                        |
 
 `Super + L` sigue siendo el bloqueo de Windows (el sistema no deja cambiarlo), por eso "arriba" es la flecha.
@@ -61,11 +61,12 @@ Barra superior: rueda del mouse sobre el volumen = ±5 %, botones `−` / `+`, c
 | `settings.json` de Windows Terminal             | terminal (se respalda como `.neon-respaldo`) |
 | `%APPDATA%\FlowLauncher\Themes\Synthwave.xaml`  | lanzador              |
 
-Después de editar: `Super + Shift + R`.
+Después de editar: `Super + Shift + R` (recarga GlazeWM y las barras). La terminal y Flow Launcher se recargan por su cuenta.
 
 ## Seguridad
 
-- **GlazeWM 3.10.1**, **Zebar 3.3.1** y **Flow Launcher 2.1.4** se descargan en versiones fijas y no se ejecutan si su SHA256 no coincide con el de `install.ps1`. Para actualizar uno, cambia en `install.ps1` la URL y el hash juntos.
+- **GlazeWM 3.10.1**, **Zebar 3.3.1** y **Flow Launcher 2.1.4** se descargan en versiones fijas y no se ejecutan si su SHA256 no coincide con el de `install.ps1`. Lo mismo la fuente (Nerd Fonts 3.5.1). Para actualizar uno, cambia en `install.ps1` la versión, la URL y el hash juntos.
+- La parte con permisos de administrador comprueba el SHA256 del instalador y lo ejecuta desde una carpeta en la que solo pueden escribir los administradores.
 - Las barras usan una copia local de la librería de Zebar (`zebar/synthwave/zebar-3.3.1.js`, licencia GPL-3.0), no la descargan de internet.
 - La barra inferior solo puede ejecutar el comando exacto de temperatura y `nvidia-smi` con sus argumentos fijos (`zpack.json`). Si cambias ese comando en `inferior.html`, cambia también su `argsRegex`.
 
@@ -83,7 +84,7 @@ Después de editar: `Super + Shift + R`.
 powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((irm https://raw.githubusercontent.com/Roccocano/neon-win/main/desinstalar.ps1) -join [char]10)"
 ```
 
-Restaura las configuraciones anteriores y la barra de tareas. Los programas quedan instalados; se quitan desde *Configuración › Aplicaciones*.
+Restaura las configuraciones anteriores (GlazeWM, Zebar, terminal y Flow Launcher) y la barra de tareas. Los programas quedan instalados; se quitan desde *Configuración › Aplicaciones*.
 
 ## Créditos
 
